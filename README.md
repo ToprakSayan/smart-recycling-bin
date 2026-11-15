@@ -25,11 +25,11 @@ Message formats and decision rules: [docs/protocol.md](docs/protocol.md)
 | 1 | Leader, mechanical design | Maan Iyad | Automotive |
 | 2 | Mechanism and build | Shaheen | Automotive |
 | 3 | System integration | Toprak | Computer |
-| 4 | Embedded system (ESP) | [name] | Computer |
+| 4 | Embedded system (ESP) | Azra | Computer |
 | 5 | AI, data | [name] | Software |
 | 6 | AI, model | Batuhan | Software |
 | 7 | Main application | [name] | Software |
-| 8 | User interface | [name] | Software |
+| 8 | User interface | Helin | Software |
 | 9 | Reports and poster | [name] | Software |
 
 ## Repository layout

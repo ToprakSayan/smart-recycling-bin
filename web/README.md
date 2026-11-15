@@ -1,6 +1,6 @@
 # Web interface
 
-Owner: [name]
+Owner: Helin
 
 Two pages, served by the Python app in `app/`. Nothing to install: the phone opens the page in its browser.
 
