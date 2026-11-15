@@ -6,9 +6,8 @@ The model is trained on internet photos, but our camera and light are different.
 
 ## Rules
 
-- Use the same phone that will be used in the demo.
-- The phone sits in its holder, about 22 to 25 cm above the floor, back camera facing down.
-- White floor, LED strip on, avoid daylight from the side.
+- Use the USB camera that will be used in the demo, mounted in the chamber at its final height.
+- Chamber flap closed, LED strip on, clean white floor.
 - One item per photo. Try different positions and sides.
 - Include crushed, dirty and label-less items too.
 

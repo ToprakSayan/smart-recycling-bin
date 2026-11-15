@@ -80,7 +80,6 @@ The thresholds are first guesses. Tune them with the week 8 tests.
 
 ```text
 {"type": "status", "state": "waiting"}           state: waiting | analyzing
-{"type": "capture", "id": 42}                     the page takes a photo with the back camera
 {"type": "detected", "id": 42, "class": "plastic", "conf": 0.82, "weight": 25, "metal": false, "bin": 2, "reason": "model"}
 {"type": "ask", "id": 43, "options": ["plastic", "glass"]}
 {"type": "hold", "id": 44}
@@ -91,7 +90,6 @@ The thresholds are first guesses. Tune them with the week 8 tests.
 ### HTTP, page → server
 
 ```text
-POST /api/frame?id=42      body: the JPEG photo
 POST /api/answer           {"id": 43, "class": "glass"}
 GET  /api/stats            {"total": 120, "by_class": {"paper": 35, "plastic": 48, "glass": 15, "metal": 22}, "other": 3}
 GET  /api/items?limit=20   latest items with their photo URLs

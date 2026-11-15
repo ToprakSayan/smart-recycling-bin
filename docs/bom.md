@@ -15,7 +15,8 @@ Budget: max ~1000 TL. Keep every receipt, they are needed for the cost analysis.
 | Breadboard + jumper wires | 1 set | buy | 120 | |
 | USB LED strip + USB terminal module | 1 set | buy | 110 | |
 | White poster board | 1 | buy | 50 | |
-| Phone (camera and screen) | 1 | team member | 0 | |
+| USB webcam (A4Tech, gooseneck stand) | 1 | Batuhan | 0 | |
+| Phone or tablet (screen) | 1 | team member | 0 | |
 | 5 V 2 A phone charger | 1 | team member | 0 | |
 | Cardboard boxes | | supermarket | 0 | |
 | Hot glue gun | 1 | team member | 0 | |

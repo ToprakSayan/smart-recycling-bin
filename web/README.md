@@ -6,7 +6,7 @@ Two pages, served by the Python app in `app/`. Nothing to install: the phone ope
 
 Batuhan's web demo is the starting point.
 
-## 1. User screen (phone on top of the bin)
+## 1. User screen (phone or tablet at the front of the bin)
 
 | State | Screen |
 |---|---|
@@ -18,7 +18,7 @@ Batuhan's web demo is the starting point.
 
 Our bin sorts by itself, so the screen says where the item is going, not where the user should throw it.
 
-The same page also takes the photos with the phone's back camera, see the web API in [../docs/protocol.md](../docs/protocol.md).
+Photos are taken by the USB camera on the laptop side. This page only shows the results.
 
 ## 2. Statistics dashboard (laptop or tablet, for the jury)
 
@@ -32,8 +32,9 @@ The same page also takes the photos with the phone's back camera, see the web AP
 
 1. Turn on the laptop's mobile hotspot and connect the phone to it. Campus Wi-Fi usually blocks devices from seeing each other.
 2. On the phone, open `http://192.168.137.1:8000` (the usual Windows hotspot address).
-3. The camera only works on secure pages. Either run the server with https, or in Chrome open `chrome://flags`, find "Insecure origins treated as secure" and add the laptop address.
-4. Chrome menu → "Add to Home screen" opens the page full screen. Turn off the screen timeout, keep the phone charging, turn on Do Not Disturb.
+3. Chrome menu → "Add to Home screen" opens the page full screen. Turn off the screen timeout, keep the phone charging, turn on Do Not Disturb.
+
+The laptop's own screen works too if there is no phone or tablet.
 
 ## Start with fake data
 
