@@ -1,6 +1,6 @@
 # Chamber photos
 
-Owner: [name]
+Owner: Batuhan Arpacı, photos taken by the whole team
 
 The model is trained on internet photos, but our camera and light are different. Fine-tuning it with photos taken inside our own chamber gives the biggest accuracy gain.
 

@@ -1,6 +1,6 @@
 # Docs
 
-Owners: [name] (reports, poster, costs) · Toprak (protocol)
+Owners: Abdelrhman Hamza (reports, poster, costs) · Toprak (protocol)
 
 | File or folder | What's inside |
 |---|---|
@@ -11,7 +11,7 @@ Owners: [name] (reports, poster, costs) · Toprak (protocol)
 
 ## Weekly reports
 
-Every week, everyone sends a short update of their part to [name] before the report deadline: what's done, what's next, any problems.
+Every week, everyone sends a short update of their part to Abdelrhman Hamza before the report deadline: what's done, what's next, any problems.
 
 ## Literature
 

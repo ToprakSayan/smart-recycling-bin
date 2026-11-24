@@ -22,15 +22,15 @@ Message formats and decision rules: [docs/protocol.md](docs/protocol.md)
 
 | # | Role | Name | Department |
 |---|---|---|---|
-| 1 | Leader, mechanical design | Maan Iyad | Automotive |
-| 2 | Mechanism and build | Shaheen | Automotive |
-| 3 | System integration | Toprak | Computer |
-| 4 | Embedded system (ESP) | Azra | Computer |
-| 5 | AI, data | [name] | Software |
-| 6 | AI, model | Batuhan | Software |
-| 7 | Main application | [name] | Software |
-| 8 | User interface | Helin | Software |
-| 9 | Reports and poster | [name] | Software |
+| 1 | Leader, mechanical design | Maan I. M. Irfaiyah | Automotive |
+| 2 | Mechanism and build | Yazan Shaheen | Automotive |
+| 3 | System integration | Toprak Burkan Sayan | Computer |
+| 4 | Embedded system (ESP) | Praneeth Nishshanka | Software |
+| 5 | AI, data (chamber photos) | Whole team, led by Batuhan | |
+| 6 | AI, model | Batuhan Arpacı | Software |
+| 7 | Main application | Abdelrahman Elkattan | Software |
+| 8 | User interface | Helin Ülgay | Computer |
+| 9 | Reports and poster | Abdelrhman Hamza | Software |
 
 ## Repository layout
 
@@ -40,7 +40,7 @@ Message formats and decision rules: [docs/protocol.md](docs/protocol.md)
 | [`firmware/`](firmware/) | ESP32 code | 4 |
 | [`app/`](app/) | Python server, camera loop, ESP bridge, decision logic, database, API | 7, 3 |
 | [`ai/`](ai/) | Model training and evaluation | 6 |
-| [`ai/data/`](ai/data/) | Dataset notes, chamber photo rules | 5 |
+| [`ai/data/`](ai/data/) | Dataset notes, chamber photo rules | 6, whole team |
 | [`web/`](web/) | User screen, statistics dashboard | 8 |
 | [`docs/`](docs/) | Protocol, bill of materials, weekly reports, poster | 9, 3 (protocol) |
 

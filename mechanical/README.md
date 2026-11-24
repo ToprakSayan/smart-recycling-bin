@@ -1,6 +1,6 @@
 # Mechanical design
 
-Owners: Maan Iyad (body, CAD) · Shaheen (mechanism, build)
+Owners: Maan I. M. Irfaiyah (body, CAD) · Yazan Shaheen (mechanism, build)
 
 ## Layout (side view)
 

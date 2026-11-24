@@ -1,6 +1,6 @@
 # AI model
 
-Owner: Batuhan
+Owner: Batuhan Arpacı
 
 ## Classes
 

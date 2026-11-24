@@ -1,6 +1,6 @@
 # Firmware (ESP32)
 
-Owner: Azra
+Owner: Praneeth Nishshanka
 
 The ESP32 reads the sensors, drives the motors and talks to the laptop over USB serial. It does not decide anything: the laptop decides, the ESP does what it is told and reports what it sees.
 
