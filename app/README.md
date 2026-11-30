@@ -17,9 +17,27 @@ Batuhan's web demo is the starting point for the server and the classifier.
 | `esp_bridge.py` | Serial connection to the ESP, reads and sends protocol messages | Toprak |
 | `decision.py` | Sensor fusion rules: model + weight + metal → bin | Toprak |
 | `fake_esp.py` | Pretends to be the ESP, so the app runs without hardware | Toprak |
+| `demo_cycle.py` | Runs sample items through the fake ESP and the decision rules | Toprak |
+
+Written so far: `esp_bridge.py`, `decision.py`, `fake_esp.py`, `demo_cycle.py`, with tests in `tests/`.
 
 Message formats and decision rules: [../docs/protocol.md](../docs/protocol.md)
 
-## Setup
+## Run without hardware
 
-Will be added when the first code is merged.
+Python 3.10 or newer, no extra packages. From the repository root:
+
+```
+python -m app.demo_cycle
+python -m unittest discover -s tests -t .
+```
+
+The first command sends six sample items through the fake ESP32 and prints where each one goes. The second runs the tests for the decision rules and the bridge.
+
+## With the real ESP32
+
+```
+pip install -r app/requirements.txt
+```
+
+Then use `EspBridge(SerialTransport("COM5"))` instead of `EspBridge(FakeEsp())`, with the port the ESP32 shows up on.

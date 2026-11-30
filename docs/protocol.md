@@ -17,7 +17,7 @@ This file is the contract between the parts. As long as everyone follows it, eac
 | `READY` | ESP started and the sensors are OK |
 | `ITEM` | The IR sensor saw an item in the chamber |
 | `W:<grams>,M:<0 or 1>` | Weight in whole grams after the scale settles, and the metal sensor reading. Sent right after `ITEM` |
-| `DONE:<bin>` | The item was dropped into the bin and the chute is back |
+| `DONE:<bin>` | The item reached the bin and the mechanism is ready for the next one |
 | `ERR:<code>` | Something went wrong, for example `ERR:SCALE`, `ERR:TIMEOUT` |
 | `PONG` | Answer to `PING` |
 
@@ -25,7 +25,7 @@ This file is the contract between the parts. As long as everyone follows it, eac
 
 | Message | Meaning |
 |---|---|
-| `SORT:<bin>` | Turn the chute to bin 1 to 4, tip the chamber floor, bring the floor back |
+| `SORT:<bin>` | Move the item to bin 1 to 4 |
 | `HOLD` | Don't drop, keep the item in the chamber (class "other", or waiting for the user's answer) |
 | `TARE` | Zero the scale, only when the chamber is empty |
 | `PING` | Health check |
@@ -39,7 +39,7 @@ This file is the contract between the parts. As long as everyone follows it, eac
 | 3 | glass |
 | 4 | metal |
 
-The stepper angle of each bin is decided in the firmware.
+How each bin is reached (conveyor, chute, ...) is up to the mechanical design and the firmware. The laptop only says which bin.
 
 ### Example
 

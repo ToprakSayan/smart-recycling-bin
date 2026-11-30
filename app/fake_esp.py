@@ -1,0 +1,45 @@
+"""Pretends to be the ESP32, so the app can run without hardware.
+
+Same interface as SerialTransport in app/esp_bridge.py: write_line() and read_line().
+"""
+
+from collections import deque
+
+
+class FakeEsp:
+    def __init__(self):
+        self._outbox = deque(["READY"])
+        self.tared = False
+        self.holding = False
+        self.sorted_bins = []       # every bin an item was sent to
+
+    # what a person would do to the real bin
+
+    def drop_item(self, weight_g: int, metal: bool = False) -> None:
+        self._outbox.append("ITEM")
+        self._outbox.append(f"W:{weight_g},M:{int(metal)}")
+        self.holding = True
+
+    # transport interface, used by EspBridge
+
+    def write_line(self, line: str) -> None:
+        command, _, arg = line.partition(":")
+        if command == "SORT":
+            bin_no = int(arg)
+            if not 1 <= bin_no <= 4:
+                self._outbox.append("ERR:BIN")
+                return
+            self.sorted_bins.append(bin_no)
+            self.holding = False
+            self._outbox.append(f"DONE:{bin_no}")
+        elif command == "HOLD":
+            self.holding = True
+        elif command == "TARE":
+            self.tared = True
+        elif command == "PING":
+            self._outbox.append("PONG")
+        else:
+            self._outbox.append("ERR:UNKNOWN")
+
+    def read_line(self) -> str | None:
+        return self._outbox.popleft() if self._outbox else None
