@@ -83,7 +83,10 @@ The thresholds are first guesses. Tune them with the week 8 tests.
 {"type": "detected", "id": 42, "class": "plastic", "conf": 0.82, "weight": 25, "metal": false, "bin": 2, "reason": "model"}
 {"type": "ask", "id": 43, "options": ["plastic", "glass"]}
 {"type": "hold", "id": 44}
+{"type": "error", "id": 45, "step": "sorting", "message": "no DONE: from the ESP32 in 3.0 s"}
 ```
+
+`error` means a part failed (`step`: `camera`, `model`, `sorting` or `esp`). The item is kept in the chamber; the screen can show "Something went wrong, please wait or call for help".
 
 `reason` says which rule decided: `model`, `metal_sensor`, `weight` or `user`.
 

@@ -27,12 +27,16 @@ def parse_reading(line: str) -> Reading:
 
 
 class SerialTransport:
-    """The real ESP32. Needs pyserial: pip install pyserial"""
+    """The real ESP32. Needs pyserial: pip install pyserial
+
+    port is a port name such as "COM5" or "/dev/ttyUSB0", or a pyserial URL:
+    "loop://" sends every line straight back, which is handy for testing.
+    """
 
     def __init__(self, port: str, baud: int = BAUD):
         import serial  # only needed with real hardware
 
-        self._serial = serial.Serial(port, baud, timeout=0.1)
+        self._serial = serial.serial_for_url(port, baud, timeout=0.1)
 
     def write_line(self, line: str) -> None:
         self._serial.write((line + "\n").encode("ascii"))

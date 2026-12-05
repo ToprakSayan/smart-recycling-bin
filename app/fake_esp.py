@@ -12,6 +12,7 @@ class FakeEsp:
         self.tared = False
         self.holding = False
         self.sorted_bins = []       # every bin an item was sent to
+        self.mechanism_works = True # False: SORT gets no DONE, like a stuck conveyor
 
     # what a person would do to the real bin
 
@@ -19,6 +20,9 @@ class FakeEsp:
         self._outbox.append("ITEM")
         self._outbox.append(f"W:{weight_g},M:{int(metal)}")
         self.holding = True
+
+    def send_error(self, code: str) -> None:
+        self._outbox.append(f"ERR:{code}")
 
     # transport interface, used by EspBridge
 
@@ -28,6 +32,8 @@ class FakeEsp:
             bin_no = int(arg)
             if not 1 <= bin_no <= 4:
                 self._outbox.append("ERR:BIN")
+                return
+            if not self.mechanism_works:
                 return
             self.sorted_bins.append(bin_no)
             self.holding = False

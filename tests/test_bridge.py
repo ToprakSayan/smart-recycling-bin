@@ -43,5 +43,22 @@ class BridgeWithFakeEsp(unittest.TestCase):
             self.bridge.wait_item(timeout=0.05)
 
 
+try:
+    import serial  # noqa: F401
+    HAVE_PYSERIAL = True
+except ImportError:
+    HAVE_PYSERIAL = False
+
+
+@unittest.skipUnless(HAVE_PYSERIAL, "pyserial is not installed")
+class RealSerialTransport(unittest.TestCase):
+    def test_loopback_port(self):
+        from app.esp_bridge import SerialTransport
+
+        transport = SerialTransport("loop://")      # pyserial's port that sends every line back
+        transport.write_line("PING")
+        self.assertEqual(transport.read_line(), "PING")
+
+
 if __name__ == "__main__":
     unittest.main()
