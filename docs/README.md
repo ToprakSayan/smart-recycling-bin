@@ -6,6 +6,8 @@ Owners: Abdelrhman Hamza (reports, poster, costs) · Toprak (protocol)
 |---|---|
 | [protocol.md](protocol.md) | ESP ↔ laptop serial protocol, decision rules, web API |
 | [bom.md](bom.md) | Bill of materials, estimated and actual costs |
+| [design/system-design.md](design/system-design.md) | Preliminary system design: block diagram, subsystems, time budget, interfaces |
+| [concepts/architecture.md](concepts/architecture.md) | Architecture options that were compared, and the choice |
 | `reports/` | Weekly progress reports (`week-01` to `week-10`) |
 | `poster/` | Final poster with the flowcharts and design steps |
 

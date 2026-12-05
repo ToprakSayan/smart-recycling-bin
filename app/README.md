@@ -17,9 +17,12 @@ Batuhan's web demo is the starting point for the server and the classifier.
 | `esp_bridge.py` | Serial connection to the ESP, reads and sends protocol messages | Toprak |
 | `decision.py` | Sensor fusion rules: model + weight + metal → bin | Toprak |
 | `fake_esp.py` | Pretends to be the ESP, so the app runs without hardware | Toprak |
-| `demo_cycle.py` | Runs sample items through the fake ESP and the decision rules | Toprak |
+| `cycle.py` | One sorting cycle: waits for an item, photo, AI, decision, sort, screen event, step timings | Toprak |
+| `demo_cycle.py` | Runs sample items through the whole cycle without hardware | Toprak |
 
-Written so far: `esp_bridge.py`, `decision.py`, `fake_esp.py`, `demo_cycle.py`, with tests in `tests/`.
+Written so far: `esp_bridge.py`, `decision.py`, `fake_esp.py`, `cycle.py`, `demo_cycle.py`, with tests in `tests/`.
+
+For the main application: create one `Cycle(bridge, camera, classifier, on_event)` and call `run_once()` in a loop. `on_event` gets the screen messages from `docs/protocol.md` (section 3), so the server can forward them to the WebSocket. When the user answers on the screen, call `cycle.answer("glass")`.
 
 Message formats and decision rules: [../docs/protocol.md](../docs/protocol.md)
 

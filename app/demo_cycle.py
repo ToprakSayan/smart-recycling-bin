@@ -1,11 +1,11 @@
-"""End to end demo without hardware: the fake ESP32 plus sample AI predictions.
+"""End to end demo without hardware: the fake ESP32, a sample camera and sample AI predictions.
 
 Run from the repository root:
 
     python -m app.demo_cycle
 """
 
-from app.decision import decide
+from app.cycle import Cycle
 from app.esp_bridge import EspBridge
 from app.fake_esp import FakeEsp
 
@@ -26,29 +26,51 @@ SAMPLES = [
 ]
 
 
+class SampleCamera:
+    """Stands in for the webcam: the 'photo' is just the name of the item in the chamber."""
+
+    def __init__(self):
+        self.current = None
+
+    def capture(self):
+        return self.current
+
+
+class SampleClassifier:
+    """Stands in for the AI model: looks up the prediction prepared for each sample."""
+
+    def __init__(self, samples):
+        self.predictions = {name: prediction for name, _, _, prediction in samples}
+
+    def predict(self, image):
+        return self.predictions[image]
+
+
 def main():
     esp = FakeEsp()
     bridge = EspBridge(esp)
+    camera = SampleCamera()
+    cycle = Cycle(bridge, camera, SampleClassifier(SAMPLES))
     bridge.wait_for("READY")
     bridge.tare()
 
     for name, weight_g, metal, prediction in SAMPLES:
+        camera.current = name
         esp.drop_item(weight_g, metal)
-        reading = bridge.wait_item(timeout=1.0)
-        decision = decide(prediction, reading.weight_g, reading.metal)
+        result = cycle.run_once(timeout=1.0)
+        decision = result["decision"]
 
         if decision.action == "sort":
-            bridge.sort(decision.bin)
-            result = f"bin {decision.bin} ({decision.cls})"
+            outcome = f"bin {decision.bin} ({decision.cls})"
         elif decision.action == "ask":
-            bridge.hold()
-            result = "ask the user: " + " or ".join(decision.options)
+            choice = decision.options[0]
+            bin_no = cycle.answer(choice)        # in the real app the user taps a button
+            outcome = f"asked {' or '.join(decision.options)}, user chose {choice} -> bin {bin_no}"
         else:
-            bridge.hold()
-            result = "hold, not recyclable here"
+            outcome = "hold, not recyclable here"
 
         ai = f"{prediction['class']} {prediction['confidence']:.0%}"
-        print(f"{name:27} {reading.weight_g:>4} g  metal={int(reading.metal)}  AI: {ai:13} -> {result}  [{decision.reason}]")
+        print(f"{name:27} {weight_g:>4} g  metal={int(metal)}  AI: {ai:13} -> {outcome}  [{decision.reason}]")
 
     print(f"\nItems sorted into bins: {esp.sorted_bins}")
 

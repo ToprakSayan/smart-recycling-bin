@@ -2,6 +2,8 @@
 
 Owners: Maan I. M. Irfaiyah (body, CAD) · Yazan Shaheen (mechanism, build)
 
+> **Update (Week 4):** Maan chose a **conveyor** to move items to the bins. The layout below still shows the earlier rotating chute and will be updated with CAD v2. The camera, the closed chamber, the screen and the sizes stay the same, and the software only needs to know which bin, so nothing changes on that side.
+
 ## Layout (side view)
 
 ```text

@@ -1,0 +1,90 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #fff; }
+  svg { display: block; font-family: "Segoe UI", Arial, sans-serif; }
+  .h { font-size: 17px; font-weight: 700; }
+  .k { font-size: 13.5px; font-weight: 700; fill: #555; letter-spacing: .4px; }
+  .s { font-size: 15.5px; fill: #333; }
+  .m { font-size: 13.5px; fill: #333; font-family: Consolas, "Courier New", monospace; }
+  .l { font-size: 14px; fill: #444; }
+</style></head>
+<body>
+<svg width="940" height="410" viewBox="0 0 940 410" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- ESP32: 10..265 -->
+  <rect x="10" y="10" width="255" height="390" rx="12" fill="#EAF6F4" stroke="#0F766E" stroke-width="2"/>
+  <text x="26" y="40" class="h" fill="#0F766E">ESP32 (firmware)</text>
+  <text x="26" y="76" class="k">SENSORS</text>
+  <text x="26" y="100" class="s">• IR sensor (item)</text>
+  <text x="26" y="123" class="s">• Load cell + HX711</text>
+  <text x="26" y="146" class="s">• Metal sensor via PC817</text>
+  <text x="26" y="190" class="k">SORTING MECHANISM</text>
+  <text x="26" y="214" class="s">• Conveyor and diverter</text>
+  <text x="26" y="237" class="s">• SG90 servo, 28BYJ-48</text>
+  <text x="40" y="260" class="s">stepper + ULN2003</text>
+  <text x="26" y="304" class="k">POWER</text>
+  <text x="26" y="328" class="s">• 5 V supply for motors</text>
+  <text x="26" y="351" class="s">• 9 V battery, metal sensor</text>
+  <text x="26" y="374" class="s">• Common ground</text>
+
+  <!-- Laptop: 370..635 -->
+  <rect x="370" y="10" width="265" height="390" rx="12" fill="#EAF0F9" stroke="#1D4E89" stroke-width="2"/>
+  <text x="386" y="40" class="h" fill="#1D4E89">Laptop (Python app)</text>
+  <g class="s">
+    <rect x="386" y="58" width="233" height="42" rx="7" fill="#fff" stroke="#9DB3D3"/>
+    <text x="398" y="85">ESP bridge (serial)</text>
+    <rect x="386" y="110" width="233" height="42" rx="7" fill="#fff" stroke="#9DB3D3"/>
+    <text x="398" y="137">Camera (OpenCV)</text>
+    <rect x="386" y="162" width="233" height="42" rx="7" fill="#fff" stroke="#9DB3D3"/>
+    <text x="398" y="189">AI model (classifier)</text>
+    <rect x="386" y="214" width="233" height="42" rx="7" fill="#fff" stroke="#9DB3D3"/>
+    <text x="398" y="241">Decision logic (fusion)</text>
+    <rect x="386" y="266" width="233" height="42" rx="7" fill="#fff" stroke="#9DB3D3"/>
+    <text x="398" y="293">Database (SQLite)</text>
+    <rect x="386" y="318" width="233" height="42" rx="7" fill="#fff" stroke="#9DB3D3"/>
+    <text x="398" y="345">Web server + API</text>
+  </g>
+
+  <!-- right column: 710..930 -->
+  <rect x="710" y="10" width="220" height="110" rx="12" fill="#EAF0F9" stroke="#1D4E89" stroke-width="2"/>
+  <text x="726" y="42" class="h" fill="#1D4E89">USB webcam</text>
+  <text x="726" y="68" class="s">A4Tech, on the</text>
+  <text x="726" y="90" class="s">chamber ceiling</text>
+
+  <rect x="710" y="150" width="220" height="110" rx="12" fill="#F2F4F7" stroke="#5B6573" stroke-width="2"/>
+  <text x="726" y="182" class="h" fill="#3B4452">Phone / tablet</text>
+  <text x="726" y="208" class="s">User screen at the</text>
+  <text x="726" y="230" class="s">front of the bin</text>
+
+  <rect x="710" y="290" width="220" height="110" rx="12" fill="#F2F4F7" stroke="#5B6573" stroke-width="2"/>
+  <text x="726" y="322" class="h" fill="#3B4452">Dashboard</text>
+  <text x="726" y="348" class="s">Statistics for the</text>
+  <text x="726" y="370" class="s">jury</text>
+
+  <!-- ESP32 <-> laptop -->
+  <line x1="267" y1="190" x2="368" y2="190" stroke="#555" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="317" y="178" class="l" text-anchor="middle">USB serial</text>
+  <text x="317" y="214" class="m" text-anchor="middle">ITEM</text>
+  <text x="317" y="232" class="m" text-anchor="middle">W:25,M:0</text>
+  <text x="317" y="250" class="m" text-anchor="middle">SORT:2</text>
+  <text x="317" y="268" class="m" text-anchor="middle">DONE:2</text>
+
+  <!-- webcam -> laptop -->
+  <line x1="708" y1="65" x2="637" y2="65" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="672" y="55" class="l" text-anchor="middle">USB</text>
+
+  <!-- laptop <-> phone -->
+  <line x1="637" y1="205" x2="708" y2="205" stroke="#555" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="672" y="195" class="l" text-anchor="middle">Wi-Fi</text>
+
+  <!-- laptop -> dashboard -->
+  <line x1="637" y1="345" x2="708" y2="345" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="672" y="335" class="l" text-anchor="middle">HTTP</text>
+</svg>
+</body></html>
