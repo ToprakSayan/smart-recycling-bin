@@ -13,7 +13,7 @@ Batuhan's web demo is the starting point for the server and the classifier.
 | `server.py` | Web server, API and WebSocket, serves the `web/` pages | Abdelrahman Elkattan |
 | `camera.py` | Takes a photo with the USB camera (OpenCV) | Abdelrahman Elkattan |
 | `classifier.py` | Loads the model from `ai/`, returns class and confidence | Abdelrahman Elkattan, Batuhan |
-| `db.py` | SQLite: every item with its photo, prediction, sensor values and final decision | Abdelrahman Elkattan |
+| `db.py` | Planned SQLite history; the current server keeps item summaries in memory | Abdelrahman Elkattan |
 | `esp_bridge.py` | Serial connection to the ESP, reads and sends protocol messages | Toprak |
 | `decision.py` | Sensor fusion rules: model + weight + metal → bin | Toprak |
 | `fake_esp.py` | Pretends to be the ESP, so the app runs without hardware | Toprak |
@@ -22,15 +22,25 @@ Batuhan's web demo is the starting point for the server and the classifier.
 | `kpi_log.py` | Test log for Week 8 and the KPI report (accuracy, time) | Toprak |
 | `demo_cycle.py` | Runs sample items through the whole cycle without hardware | Toprak |
 
-Written so far: everything owned by Toprak, with tests in `tests/`.
+The sorting cycle, server, camera adapter, and classifier integration are implemented and covered by tests. Persistent item history is still planned.
 
-For the main application: create one `Cycle(bridge, camera, classifier, on_event)` and call `run_once()` in a loop. `on_event` gets the screen messages from `docs/protocol.md` (section 3), so the server can forward them to the WebSocket. When the user answers on the screen, call `cycle.answer("glass")`. If the camera, the model or the ESP32 fails, the item is held and `on_event` gets an `error` message, so the loop can simply go on.
+`app.server` now wires these modules together. It creates one `Cycle`, forwards cycle events over WebSocket, serves the screen and answer/stats APIs, and runs the cycle in a background thread.
 
 Message formats and decision rules: [../docs/protocol.md](../docs/protocol.md)
 
-## Run without hardware
+## Run the application and demo without hardware
 
-Python 3.10 or newer. From the repository root:
+From the repository root, install dependencies and start the integrated fake-ESP application:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r app\requirements.txt
+.\.venv\Scripts\python.exe -m app.server --fake
+```
+
+Open `http://127.0.0.1:8000`, upload a waste photo, and enter its weight. The actual trained model classifies the uploaded image, while the fake ESP runs the same decision and sorting cycle as the hardware.
+
+The sample-only demo and test suite are also available from the repository root:
 
 ```
 python -m app.demo_cycle
@@ -39,16 +49,17 @@ python -m unittest discover -s tests -t .
 
 The first command sends six sample items through the fake ESP32 and prints where each one goes. The second runs the tests.
 
-## When the ESP32 arrives
+## Run with the camera and ESP32
 
+Connect the ESP32 and USB camera, then run from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.server --port COM5
 ```
-pip install -r app/requirements.txt
-python -m app.esp_console
-```
 
-The console finds the ESP32's port by itself (or use `--port COM5`), prints every message the board sends and lets you type commands such as `PING`, `TARE` or `SORT:2`. Use it to check the firmware before connecting the whole app. `python -m app.esp_console --fake` shows how it works without a board.
+Replace `COM5` with the ESP32's serial port. Camera index `0` is used by default; pass `--camera 1` if needed. The phone can open the same page using the laptop's hotspot address and port 8000.
 
-In the app, use `EspBridge(SerialTransport("COM5"))` instead of `EspBridge(FakeEsp())`.
+For ESP serial diagnostics without starting the whole app, run `python -m app.esp_console --port COM5`.
 
 ## Week 8 tests
 

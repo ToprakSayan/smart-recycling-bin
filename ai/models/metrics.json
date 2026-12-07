@@ -1,0 +1,103 @@
+{
+  "kpi_status": {
+    "classification_accuracy": {
+      "achieved": 74.22,
+      "target": ">= 90.0%",
+      "passed": false
+    },
+    "sorting_response_time_ms": {
+      "achieved_avg": 12.84,
+      "achieved_p95": 16.05,
+      "target": "<= 2000 ms",
+      "passed": true
+    },
+    "waste_separation_rate": {
+      "achieved": 72.07,
+      "target": ">= 80.0%",
+      "passed": false
+    }
+  },
+  "overall_accuracy_pct": 74.22,
+  "total_test_samples": 1804,
+  "per_class": {
+    "PAPER": {
+      "label_tr": "Ka\u011f\u0131t",
+      "support": 371,
+      "precision": 84.27,
+      "recall": 76.55,
+      "f1_score": 80.23
+    },
+    "PLASTIC": {
+      "label_tr": "Plastik",
+      "support": 579,
+      "precision": 74.44,
+      "recall": 62.87,
+      "f1_score": 68.16
+    },
+    "GLASS": {
+      "label_tr": "Cam",
+      "support": 162,
+      "precision": 76.3,
+      "recall": 81.48,
+      "f1_score": 78.81
+    },
+    "METAL": {
+      "label_tr": "Metal",
+      "support": 252,
+      "precision": 62.65,
+      "recall": 80.56,
+      "f1_score": 70.49
+    },
+    "OTHER": {
+      "label_tr": "Di\u011fer",
+      "support": 440,
+      "precision": 74.01,
+      "recall": 80.91,
+      "f1_score": 77.31
+    }
+  },
+  "confusion_matrix": [
+    [
+      284,
+      42,
+      3,
+      21,
+      21
+    ],
+    [
+      38,
+      364,
+      28,
+      65,
+      84
+    ],
+    [
+      3,
+      16,
+      132,
+      7,
+      4
+    ],
+    [
+      3,
+      26,
+      4,
+      203,
+      16
+    ],
+    [
+      9,
+      41,
+      6,
+      28,
+      356
+    ]
+  ],
+  "classes": [
+    "PAPER",
+    "PLASTIC",
+    "GLASS",
+    "METAL",
+    "OTHER"
+  ]
+}

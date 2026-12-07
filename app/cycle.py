@@ -66,7 +66,12 @@ class Cycle:
                          "metal": reading.metal, "bin": decision.bin, "reason": decision.reason}
             elif decision.action == "ask":
                 self.bridge.hold()
-                self.pending = {"id": item_id, "reading": reading, "prediction": prediction}
+                self.pending = {
+                    "id": item_id,
+                    "reading": reading,
+                    "prediction": prediction,
+                    "options": decision.options,
+                }
                 event = {"type": "ask", "id": item_id, "options": decision.options}
             else:
                 self.bridge.hold()
