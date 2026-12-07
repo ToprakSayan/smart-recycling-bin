@@ -34,6 +34,10 @@ class ConsoleWithFakeEsp(unittest.TestCase):
         self.console.execute("PING")
         self.assertEqual(self.console.poll(), ["PONG"])
 
+    def test_drop_with_a_bad_number_explains_instead_of_crashing(self):
+        self.assertIn("usage", self.console.execute("drop abc"))
+        self.assertEqual(self.console.poll(), [])
+
     def test_drop_needs_the_fake(self):
         console = Console(self.esp, fake=None)
         self.assertIn("--fake", console.execute("drop 25"))

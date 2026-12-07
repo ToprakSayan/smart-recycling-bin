@@ -5,7 +5,8 @@ Rules from docs/protocol.md (section 2). The first matching rule wins:
 1. metal sensor = 1                 -> metal
 2. AI says glass, weight < 30 g     -> plastic (a glass bottle is over 150 g)
 3. AI says plastic, weight > 150 g  -> ask the user: plastic or glass
-4. confidence < 0.60                -> ask the user: the top two classes
+4. confidence < 0.60                -> ask the user: the top two bin classes
+                                       (hold if the model gave no bin class at all)
 5. AI says other                    -> hold, the user takes it back
 6. otherwise                        -> the AI's class
 """
@@ -41,7 +42,10 @@ def decide(prediction: dict, weight_g: int, metal: bool) -> Decision:
     if cls == "plastic" and weight_g > HEAVY_PLASTIC_G:
         return Decision("ask", reason="weight", options=["plastic", "glass"])
     if confidence < MIN_CONFIDENCE:
-        return Decision("ask", reason="low_confidence", options=_top_two(prediction))
+        options = _top_two(prediction)
+        if not options:     # no bin class among the scores, nothing sensible to offer
+            return Decision("hold", cls=cls, reason="low_confidence")
+        return Decision("ask", reason="low_confidence", options=options)
     if cls not in BINS:
         return Decision("hold", cls=cls)
     return _sort(cls, "model")
@@ -54,4 +58,6 @@ def _sort(cls: str, reason: str) -> Decision:
 def _top_two(prediction: dict) -> list[str]:
     scores = prediction.get("scores") or {prediction["class"]: prediction["confidence"]}
     ranked = sorted((c for c in scores if c in BINS), key=scores.get, reverse=True)
+    if len(ranked) == 1:    # only one bin class has a score: offer it and the next bin
+        ranked.append(next(c for c in BINS if c != ranked[0]))
     return ranked[:2]

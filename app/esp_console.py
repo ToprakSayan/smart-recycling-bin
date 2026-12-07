@@ -47,7 +47,10 @@ class Console:
         if words[0].lower() == "drop":
             if self.fake is None:
                 return "drop only works with --fake"
-            weight_g = int(words[1]) if len(words) > 1 else 25
+            try:
+                weight_g = int(words[1]) if len(words) > 1 else 25
+            except ValueError:
+                return "usage: drop <grams> [metal], for example: drop 15 metal"
             metal = len(words) > 2 and words[2].lower() in ("metal", "1")
             self.fake.drop_item(weight_g, metal)
             return None

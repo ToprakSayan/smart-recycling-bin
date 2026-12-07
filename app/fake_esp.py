@@ -29,10 +29,10 @@ class FakeEsp:
     def write_line(self, line: str) -> None:
         command, _, arg = line.partition(":")
         if command == "SORT":
-            bin_no = int(arg)
-            if not 1 <= bin_no <= 4:
+            if not arg.isdigit() or not 1 <= int(arg) <= 4:
                 self._outbox.append("ERR:BIN")
                 return
+            bin_no = int(arg)
             if not self.mechanism_works:
                 return
             self.sorted_bins.append(bin_no)

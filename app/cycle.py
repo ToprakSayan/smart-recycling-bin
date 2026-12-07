@@ -100,6 +100,8 @@ class Cycle:
         if self.pending is None:
             raise RuntimeError("no item is waiting for an answer")
         item = self.pending
+        if cls not in item["options"]:
+            raise ValueError(f"{cls!r} is not one of the options {item['options']}")
         bin_no = BINS[cls]
         try:
             self.bridge.sort(bin_no, self.sort_timeout)
