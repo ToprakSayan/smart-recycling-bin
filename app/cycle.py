@@ -66,7 +66,8 @@ class Cycle:
                          "metal": reading.metal, "bin": decision.bin, "reason": decision.reason}
             elif decision.action == "ask":
                 self.bridge.hold()
-                self.pending = {"id": item_id, "reading": reading, "prediction": prediction}
+                self.pending = {"id": item_id, "reading": reading, "prediction": prediction,
+                                "options": decision.options}
                 event = {"type": "ask", "id": item_id, "options": decision.options}
             else:
                 self.bridge.hold()
@@ -95,6 +96,8 @@ class Cycle:
         if self.pending is None:
             raise RuntimeError("no item is waiting for an answer")
         item = self.pending
+        if cls not in item["options"]:
+            raise ValueError(f"{cls!r} is not one of the options {item['options']}")
         bin_no = BINS[cls]
         try:
             self.bridge.sort(bin_no, self.sort_timeout)

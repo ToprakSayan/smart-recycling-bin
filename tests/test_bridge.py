@@ -9,6 +9,17 @@ class Parsing(unittest.TestCase):
         self.assertEqual(parse_reading("W:25,M:0"), Reading(25, False))
         self.assertEqual(parse_reading("W:152,M:1"), Reading(152, True))
 
+    def test_damaged_reading_is_an_esp_error(self):
+        for line in ("W:25", "W:abc,M:0", "W 25 M 0"):
+            with self.assertRaises(EspError):
+                parse_reading(line)
+
+    def test_fake_esp_rejects_a_bad_bin(self):
+        esp = FakeEsp()
+        esp.read_line()                 # READY
+        esp.write_line("SORT:x")
+        self.assertEqual(esp.read_line(), "ERR:BIN")
+
 
 class BridgeWithFakeEsp(unittest.TestCase):
     def setUp(self):

@@ -110,6 +110,24 @@ class FailureTests(unittest.TestCase):
         self.assertEqual(result["error"], "esp: SCALE")
         self.assertEqual(self.events[-1]["step"], "esp")
 
+    def test_damaged_weight_line_is_an_error_not_a_crash(self):
+        self.make()
+        self.esp._outbox.extend(["ITEM", "W:25,M"])
+        result = self.cycle.run_once(timeout=1.0)
+        self.assertTrue(result["error"].startswith("esp: bad reading"))
+        self.assertEqual(self.events[-1]["step"], "esp")
+
+    def test_answer_must_be_one_of_the_options(self):
+        self.make(classifier=FixedClassifier(
+            {"class": "paper", "confidence": 0.48, "scores": {"paper": 0.48, "plastic": 0.37}}))
+        self.esp.drop_item(8)
+        self.cycle.run_once(timeout=1.0)
+        for wrong in ("metal", "banana"):
+            with self.assertRaises(ValueError):
+                self.cycle.answer(wrong)
+        self.assertIsNotNone(self.cycle.pending)
+        self.assertEqual(self.esp.sorted_bins, [])
+
     def test_failed_answer_can_be_retried(self):
         self.make(classifier=FixedClassifier(
             {"class": "paper", "confidence": 0.48, "scores": {"paper": 0.48, "plastic": 0.37}}))

@@ -68,7 +68,7 @@ Implemented in `app/decision.py`. The first matching rule wins.
 | 1 | Metal sensor = 1 | metal, bin 4 |
 | 2 | Model says glass, weight under 30 g | plastic, bin 2 (a glass bottle is over 150 g) |
 | 3 | Model says plastic, weight over 150 g | ask the user: plastic or glass |
-| 4 | Confidence under 0.60 | ask the user: the top 2 classes |
+| 4 | Confidence under 0.60 | ask the user: the top 2 bin classes (hold if the model gave no bin class) |
 | 5 | Model says other | `HOLD`, ask the user to take it back |
 | 6 | Otherwise | the model's class |
 

@@ -21,9 +21,12 @@ class Reading:
 
 
 def parse_reading(line: str) -> Reading:
-    """'W:25,M:0' -> Reading(weight_g=25, metal=False)"""
-    fields = dict(part.split(":", 1) for part in line.split(","))
-    return Reading(int(fields["W"]), fields["M"] == "1")
+    """'W:25,M:0' -> Reading(weight_g=25, metal=False). A damaged line raises EspError."""
+    try:
+        fields = dict(part.split(":", 1) for part in line.split(","))
+        return Reading(int(fields["W"]), fields["M"] == "1")
+    except (KeyError, ValueError) as err:
+        raise EspError(f"bad reading {line!r}") from err
 
 
 class SerialTransport:

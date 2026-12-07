@@ -24,6 +24,14 @@ class DecisionRules(unittest.TestCase):
         d = decide(prediction("paper", 0.48, paper=0.48, plastic=0.37, glass=0.10, metal=0.05), 8, metal=False)
         self.assertEqual((d.action, d.reason, d.options), ("ask", "low_confidence", ["paper", "plastic"]))
 
+    def test_unsure_with_no_bin_class_is_held(self):
+        d = decide(prediction("other", 0.45, other=0.45, trash=0.40), 5, metal=False)
+        self.assertEqual((d.action, d.reason), ("hold", "low_confidence"))
+
+    def test_unsure_with_one_bin_class_still_offers_two(self):
+        d = decide(prediction("paper", 0.45, other=0.40, paper=0.45), 8, metal=False)
+        self.assertEqual((d.action, len(d.options), d.options[0]), ("ask", 2, "paper"))
+
     def test_other_is_held(self):
         d = decide(prediction("other", 0.88), 5, metal=False)
         self.assertEqual((d.action, d.bin), ("hold", None))

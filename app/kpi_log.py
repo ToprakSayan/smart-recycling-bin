@@ -106,9 +106,13 @@ def read_rows(path: str) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def _mark(ok: bool) -> str:
+    return "OK" if ok else "below target"
+
+
 def report(path: str) -> str:
     s = summarize(read_rows(path))
-    mark = lambda ok: "OK" if ok else "below target"
+    mark = _mark
     lines = [
         f"Items tested:       {s['items']}",
         f"Sorting accuracy:   {s['sorting_accuracy']:.0%}  (target {TARGET_ACCURACY:.0%}, {mark(s['sorting_accuracy'] >= TARGET_ACCURACY)})",
