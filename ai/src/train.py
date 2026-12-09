@@ -99,7 +99,7 @@ def train_model(
             raise FileNotFoundError(f"Cannot resume; checkpoint not found: {best_weights_path}")
         if val_loader is None:
             raise ValueError("A validation split is required when resuming training.")
-        initial_weights = torch.load(best_weights_path, map_location=device)
+        initial_weights = torch.load(best_weights_path, map_location=device, weights_only=True)
     else:
         initial_weights = None
 
@@ -186,7 +186,7 @@ def train_model(
     # Final Evaluation on Test Set
     if test_loader:
         print("\n--- Running Final Test Evaluation ---")
-        model.load_state_dict(torch.load(best_weights_path, map_location=device))
+        model.load_state_dict(torch.load(best_weights_path, map_location=device, weights_only=True))
         model.eval()
         y_true = []
         y_pred = []

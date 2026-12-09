@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import torch
 from PIL import Image
 
 
@@ -18,7 +17,7 @@ AI_SRC = REPOSITORY_ROOT / "ai"
 if str(AI_SRC) not in sys.path:
     sys.path.insert(0, str(AI_SRC))
 
-from src.model import CLASSES, WasteClassifier
+from src.model import CLASSES, WasteClassifier  # noqa: E402  (needs the sys.path line above)
 
 
 def _to_pil(image):

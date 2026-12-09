@@ -29,7 +29,7 @@ def evaluate_trained_model(
 ):
     device = torch.device("cpu")
     model = create_model(num_classes=len(CLASSES), pretrained=False)
-    model.load_state_dict(torch.load(model_path, map_location=device))
+    model.load_state_dict(torch.load(model_path, map_location=device, weights_only=True))
     model.to(device)
     model.eval()
 

@@ -90,6 +90,60 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(stats["by_class"]["glass"], 1)
         self.assertEqual(self.client.get("/api/items?limit=1").json[0]["id"], 1)
 
+    def test_stats_count_only_what_was_really_sorted(self):
+        reading = Reading(weight_g=30, metal=False)
+        results = [
+            {"id": 1, "prediction": {"class": "glass", "confidence": 0.91},
+             "decision": Decision("sort", cls="glass", bin=3, reason="model"), "reading": reading},
+            {"id": 2, "prediction": {"class": "other", "confidence": 0.88},
+             "decision": Decision("hold", cls="other"), "reading": reading},
+            {"id": 3, "prediction": {"class": "paper", "confidence": 0.48},
+             "decision": Decision("ask", reason="low_confidence", options=["paper", "plastic"]),
+             "reading": reading},
+            {"id": 4, "prediction": {"class": "metal", "confidence": 0.95}, "decision": None,
+             "reading": reading, "error": "sorting: no DONE from the ESP32"},
+            {"id": 5, "prediction": None, "decision": None, "reading": reading,
+             "error": "camera: webcam unplugged"},
+        ]
+        for result in results:
+            record_result(self.app, result)
+        stats = self.client.get("/api/stats").json
+        self.assertEqual(stats["total"], 5)
+        self.assertEqual(stats["by_class"], {"paper": 0, "plastic": 0, "glass": 1, "metal": 0})
+        self.assertEqual((stats["other"], stats["errors"]), (1, 2))
+
+    def test_double_tap_on_the_answer_sorts_once(self):
+        class SlowEsp(FakeEsp):
+            def write_line(self, line):
+                if line.startswith("SORT"):
+                    time.sleep(0.2)     # a real conveyor needs time before DONE
+                super().write_line(line)
+
+        class UnsureClassifier:
+            def predict(self, image):
+                return {"class": "paper", "confidence": 0.48, "scores": {"paper": 0.48, "plastic": 0.37}}
+
+        esp = SlowEsp()
+        cycle = Cycle(EspBridge(esp), FixedCamera(), UnsureClassifier(), sort_timeout=1.0)
+        cycle.bridge.wait_for("READY")
+        app = create_app(cycle, EventHub(), esp, UploadedImageCamera())
+        esp.drop_item(8)
+        cycle.run_once(timeout=1.0)
+
+        codes = []
+
+        def tap():
+            with app.test_client() as client:
+                codes.append(client.post("/api/answer", json={"id": 1, "class": "plastic"}).status_code)
+
+        taps = [threading.Thread(target=tap) for _ in range(2)]
+        for t in taps:
+            t.start()
+        for t in taps:
+            t.join()
+        self.assertEqual(sorted(codes), [200, 409])
+        self.assertEqual(esp.sorted_bins, [2])
+
     def test_invalid_demo_upload_is_rejected(self):
         response = self.client.post(
             "/api/demo-item",

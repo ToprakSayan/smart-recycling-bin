@@ -110,13 +110,16 @@ def create_app(cycle: Cycle, event_hub: EventHub, fake_esp=None, upload_camera=N
             items = tuple(app.config["ITEMS"])
         by_class = {name: 0 for name in SORTABLE_CLASSES}
         other = 0
+        errors = 0
         for item in items:
-            cls = item.get("final_class") or item.get("class")
-            if cls in by_class:
-                by_class[cls] += 1
-            elif cls == "other":
+            if item.get("error"):
+                errors += 1     # never sorted, so it is not counted as a class
+            elif item.get("action") == "sort" and item.get("final_class") in by_class:
+                by_class[item["final_class"]] += 1
+            elif item.get("action") == "hold":
                 other += 1
-        return jsonify({"total": len(items), "by_class": by_class, "other": other})
+            # "ask": still waiting for the user; counted once answered
+        return jsonify({"total": len(items), "by_class": by_class, "other": other, "errors": errors})
 
     @app.get("/api/items")
     def items():
@@ -143,7 +146,12 @@ def create_app(cycle: Cycle, event_hub: EventHub, fake_esp=None, upload_camera=N
         if cls not in pending["options"]:
             return jsonify({"error": "class must be one of the displayed options"}), 400
 
-        bin_no = cycle.answer(cls)
+        try:
+            bin_no = cycle.answer(cls)
+        except RuntimeError:    # a double tap: the first answer is still being sorted, or is done
+            return jsonify({"error": "This item is already being sorted"}), 409
+        except ValueError:
+            return jsonify({"error": "class must be one of the displayed options"}), 400
         if bin_no is None:
             return jsonify({"error": "The ESP32 did not confirm sorting; retry the answer"}), 502
 
