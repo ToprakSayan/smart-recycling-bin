@@ -13,6 +13,7 @@ If a part fails (camera, model, ESP32), the item is held in the chamber, the scr
 "error" event and the cycle returns, so the bin never freezes in front of the jury.
 """
 
+import threading
 import time
 from itertools import count
 
@@ -31,6 +32,7 @@ class Cycle:
         self.sort_timeout = sort_timeout   # how long to wait for DONE from the ESP32
         self._ids = count(1)
         self.pending = None     # item waiting for the user's answer
+        self._answering = threading.Lock()  # one answer at a time, so a double tap sorts once
 
     def run_once(self, timeout: float | None = None) -> dict:
         """Waits for one item and handles it. Returns what happened, with step timings in ms.
@@ -96,7 +98,20 @@ class Cycle:
         }
 
     def answer(self, cls: str) -> int | None:
-        """The user picked a class on the screen for the held item. Returns the bin, or None if sorting failed."""
+        """The user picked a class on the screen for the held item. Returns the bin, or None if sorting failed.
+
+        Raises RuntimeError when no item is waiting or another answer is still being sorted
+        (a double tap on the phone), and ValueError when cls was not offered.
+        A web server can reply 409 and 400 for these.
+        """
+        if not self._answering.acquire(blocking=False):
+            raise RuntimeError("another answer is already being sorted")
+        try:
+            return self._sort_answer(cls)
+        finally:
+            self._answering.release()
+
+    def _sort_answer(self, cls: str) -> int | None:
         if self.pending is None:
             raise RuntimeError("no item is waiting for an answer")
         item = self.pending

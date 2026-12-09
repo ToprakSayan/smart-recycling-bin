@@ -1,3 +1,5 @@
+import threading
+import time
 import unittest
 
 from app.cycle import Cycle
@@ -138,6 +140,43 @@ class FailureTests(unittest.TestCase):
         self.assertIsNotNone(self.cycle.pending)
         self.esp.mechanism_works = True
         self.assertEqual(self.cycle.answer("paper"), 1)
+
+
+class SlowEsp(FakeEsp):
+    """SORT takes a while, like a real conveyor."""
+
+    def write_line(self, line):
+        if line.startswith("SORT"):
+            time.sleep(0.2)
+        super().write_line(line)
+
+
+class DoubleTapTests(unittest.TestCase):
+    def test_double_tap_on_the_answer_sorts_once(self):
+        esp = SlowEsp()
+        cycle = Cycle(EspBridge(esp), FixedCamera(), FixedClassifier(
+            {"class": "paper", "confidence": 0.48, "scores": {"paper": 0.48, "plastic": 0.37}}),
+            sort_timeout=1.0)
+        cycle.bridge.wait_for("READY")
+        esp.drop_item(8)
+        cycle.run_once(timeout=1.0)
+
+        results = []
+
+        def tap():
+            try:
+                results.append(cycle.answer("plastic"))
+            except RuntimeError:
+                results.append("refused")
+
+        taps = [threading.Thread(target=tap) for _ in range(2)]
+        for t in taps:
+            t.start()
+        for t in taps:
+            t.join()
+        self.assertEqual(esp.sorted_bins, [2])
+        self.assertEqual(sorted(results, key=str), [2, "refused"])
+        self.assertIsNone(cycle.pending)
 
 
 if __name__ == "__main__":
