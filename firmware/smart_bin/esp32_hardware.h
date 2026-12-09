@@ -25,7 +25,7 @@ public:
   void sendLine(const char* line) override;
 
 private:
-  enum Phase { READY_PHASE, TURNING, DROPPING, CLOSING };
+  enum Phase { READY_PHASE, TURNING, SETTLING, DROPPING, CLOSING };
   Phase phase_ = READY_PHASE;
   uint32_t phaseSince_ = 0;
   float factor_ = 0;

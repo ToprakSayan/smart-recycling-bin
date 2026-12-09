@@ -15,7 +15,8 @@ Board: ESP32 dev board from the professor.
 | [smart_bin/bin_controller.cpp](smart_bin/bin_controller.cpp) | The state machine: follows the protocol, no hardware code |
 | [smart_bin/esp32_hardware.cpp](smart_bin/esp32_hardware.cpp) | The real parts: IR, HX711, metal sensor, chute stepper, floor servo |
 | [smart_bin/hardware.h](smart_bin/hardware.h) | What the controller needs from the hardware |
-| [test/host_sim.cpp](test/host_sim.cpp) | Runs the same controller on a computer with simulated sensors |
+| [smart_bin/chute_math.h](smart_bin/chute_math.h) | Which way the chute turns to reach a bin |
+| [test/](test) | Tests on the computer, see "Testing without the parts" below |
 | [platformio.ini](platformio.ini) | PlatformIO build (optional, the Arduino IDE works too) |
 
 ## Build and upload
@@ -32,7 +33,7 @@ Board: ESP32 dev board from the professor.
 | Part | Power | ESP32 pin |
 |---|---|---|
 | IR sensor (FC-51) OUT | ESP 3.3 V | GPIO 27 |
-| HX711 DT / SCK (+ 1 kg load cell) | ESP 3.3 V | GPIO 16 / GPIO 4 |
+| HX711 DT / SCK (+ 1 kg load cell) | ESP 3.3 V | GPIO 19 / GPIO 18 |
 | SG90 servo signal (tips the chamber floor) | 5 V charger | GPIO 13 |
 | ULN2003 IN1 / IN2 / IN3 / IN4 (28BYJ-48, turns the chute) | 5 V charger | GPIO 25 / 26 / 32 / 33 |
 | LJ12A3-4-Z/BX metal sensor | 9 V battery | through a PC817: PC817 collector to GPIO 23, emitter to GND |
@@ -44,7 +45,7 @@ Rules:
 1. Never connect more than 3.3 V to an ESP32 pin. It is not 5 V tolerant.
 2. Power the motors from the 5 V charger, not from the ESP. A moving servo can reset the ESP.
 3. Connect the ESP GND and the charger GND together, otherwise the motors can't read the signals.
-4. Inputs use the internal pull-up, so don't move them to GPIO 34 to 39 (no pull-up there). Never use GPIO 6 to 11.
+4. Inputs use the internal pull-up, so don't move them to GPIO 34 to 39 (no pull-up there). Never use GPIO 6 to 11 (flash chip). GPIO 16 and 17 are left free because some boards use them for extra memory (PSRAM).
 
 ## First test on the bench, step by step
 
@@ -52,10 +53,10 @@ Serial Monitor at 115200 baud, line ending "Newline". Type the commands in the i
 
 1. **ESP alone.** Upload with nothing connected. You should see `ERR:SCALE` every 2 seconds: the HX711 is missing.
 2. **Scale.** Connect the HX711 and the load cell, chamber empty, press reset. You should see `READY`. Type `PING`, you get `PONG`. Type `STATUS`, you get `STATUS:IDLE,G:0,M:0,IR:0`.
-3. **Calibrate the scale** (once). Put a known weight in the chamber, for example 100 g. Wait for `ITEM` and `W:...`, then type `CAL:100`. The ESP answers `CAL:<number>`. Write that number into `SCALE_FACTOR` in `config.h` and upload again. Check: the same weight now gives `W:100,...`.
+3. **Calibrate the scale** (once). Put a known weight in the chamber, for example 100 g. Wait for `ITEM` and `W:...`, then type `CAL:100`. The ESP answers `CAL:<number>`. Write that number into `SCALE_FACTOR` in `config.h` and upload again. Check: the same weight now gives `W:100,...`. A negative number is fine (the load cell wires are the other way round). `ERR:CAL` means the scale sees almost nothing: check the weight and the wiring, the old value is kept.
 4. **IR sensor.** Hold your hand in front of it and type `STATUS`: `IR:1`. If it shows the opposite (1 when nothing is there), set `IR_ACTIVE_LOW` to `false`.
 5. **Metal sensor.** Hold a can at the sensor face and type `STATUS`: `M:1`. If it is reversed, change `METAL_ACTIVE_LOW`.
-6. **Mechanism.** Turn the chute to bin 1 by hand **before** switching on (there is no home sensor). Type `MOVE:2`, `MOVE:3`, `MOVE:4`, `MOVE:1`. Each one turns the chute, opens and closes the floor and answers `MOVED:<bin>`. Adjust `CHUTE_BIN2_STEPS` and the others until the chute stops exactly over each bin, and `FLOOR_OPEN_DEG` until the item falls cleanly.
+6. **Mechanism.** Turn the chute to bin 1 by hand **before** switching on (there is no home sensor). Type `MOVE:2`, `MOVE:3`, `MOVE:4`, `MOVE:1`. Each one turns the chute, opens and closes the floor and answers `MOVED:<bin>` (only with an empty chamber, otherwise `ERR:BUSY`). Adjust `CHUTE_BIN2_STEPS` and the others until the chute stops exactly over each bin, and `FLOOR_OPEN_DEG` until the item falls cleanly.
 7. **Whole cycle by hand.** Drop an item: `ITEM`, then `W:<grams>,M:<0|1>`. Type `SORT:2`: the item goes to bin 2 and you get `DONE:2`.
 8. **With the laptop.** Close the Serial Monitor (only one program can use the port), then from the repository root: `python -m app.esp_console --port COM5` to watch the messages, and `python -m app.server --port COM5` for the whole system.
 
@@ -75,6 +76,8 @@ SORTING  --mechanism finished-->       IDLE      sends DONE:<bin>, or ERR:STUCK 
 - The IR must see the item for 150 ms before `ITEM`, so a hand passing the opening doesn't count.
 - The IR can miss a flat item lying on the floor, so 5 g or more on the scale also counts as an item.
 - The weight is the average of the last 4 samples once they agree within 2 g. The metal sensor is read every 10 ms while weighing.
+- After the last step the chute coils stay on for 30 ms, so the rotor really gets there, then they switch off before the floor opens. (Switched off at once, the chute stopped half a step short every time and drifted away from the bins.)
+- After sorting, the IR must still see the item for 150 ms before `ERR:STUCK`, so the falling item or the closing floor doesn't count.
 - After `DONE` the sensors are ignored for 0.5 s, so the shaking floor is not reported as a new item.
 - Error codes are listed in [../docs/protocol.md](../docs/protocol.md).
 
@@ -96,8 +99,16 @@ The protocol doesn't change: the laptop only says which bin. Change `startSort()
 
 ## Testing without the parts
 
-`tests/test_firmware.py` compiles `bin_controller.cpp` for the computer and connects the laptop app's own code to it, with simulated sensors: the full cycle, metal items, flat items, holding, timeouts, a stuck item, wrong messages and startup errors. It needs a C++ compiler (g++, or `pip install ziglang`) and is skipped otherwise. From the repository root:
+Everything below runs on a computer, before any part arrives. It needs a C++ compiler (g++, or `pip install ziglang`); without one the tests are skipped. From the repository root:
 
 ```
 python -m unittest tests.test_firmware -v
 ```
+
+| Test | What it checks |
+|---|---|
+| [test/controller_test.cpp](test/controller_test.cpp) | The state machine with a simulated clock, millisecond by millisecond: every timing (debounce, settling, 10 s timeout), wrong and damaged messages, broken scale readings, 49 days without a reset. Then thousands of random sensor changes and messages, checking after every step that the output still follows the protocol |
+| [test/board_test.cpp](test/board_test.cpp) | The whole firmware (`smart_bin.ino` and all of `smart_bin/`) with the real AccelStepper library on a simulated board and bin: every move between the 4 bins, and each item must really fall into the right bin. Also calibration, metal, flat and jammed items, timeout, TARE, MOVE and the scale cable coming off. Needs the AccelStepper source: run `pio run` here once, or install it in the Arduino IDE |
+| [test/host_sim.cpp](test/host_sim.cpp) + [../tests/test_firmware.py](../tests/test_firmware.py) | The controller connected to the laptop app's own code (EspBridge, Cycle), as over the USB cable |
+
+These tests don't replace the bench test above: they can't know the real sensor polarity, the real step positions of the bins or whether the motor has enough torque.

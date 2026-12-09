@@ -5,6 +5,7 @@
 #include <ESP32Servo.h>
 #include <HX711.h>
 
+#include "chute_math.h"
 #include "config.h"
 
 static HX711 scale;
@@ -56,27 +57,23 @@ void Esp32Hardware::tareScale() { scale.tare(TARE_SAMPLES); }
 
 float Esp32Hardware::calibrate(float knownGrams) {
   double raw = scale.get_value(TARE_SAMPLES);   // reading minus the tare offset
-  factor_ = (float)(raw / knownGrams);
+  double factor = raw / (double)knownGrams;     // negative if the load cell wires are swapped
+  if (fabs(factor) < 1.0) return 0;             // almost nothing on the scale: keep the old factor
+  factor_ = (float)factor;
   scale.set_scale(factor_);
   return factor_;
 }
 
 // ---------- Mechanism ----------
 // Rotating chute + tipping floor (mechanical/README.md):
-//   1. turn the chute to the bin   2. open the floor, the item falls   3. close the floor
+//   1. turn the chute to the bin (and hold it CHUTE_SETTLE_MS)
+//   2. open the floor, the item falls   3. close the floor
 // If the conveyor design is different, change startSort() and update() below.
 // Nothing else in the firmware or in the laptop app has to change.
 
 void Esp32Hardware::startSort(int bin) {
-  long target = BIN_STEPS[bin - 1];
-  long current = chute.currentPosition();
-  if (CHUTE_SHORTEST_PATH) {
-    long here = ((current % CHUTE_STEPS_PER_REV) + CHUTE_STEPS_PER_REV) % CHUTE_STEPS_PER_REV;
-    long delta = target - here;
-    if (delta > CHUTE_STEPS_PER_REV / 2) delta -= CHUTE_STEPS_PER_REV;
-    if (delta < -CHUTE_STEPS_PER_REV / 2) delta += CHUTE_STEPS_PER_REV;
-    target = current + delta;
-  }
+  long target = chuteTarget(chute.currentPosition(), BIN_STEPS[bin - 1], CHUTE_STEPS_PER_REV,
+                            CHUTE_SHORTEST_PATH);
   chute.enableOutputs();
   chute.moveTo(target);
   phase_ = TURNING;
@@ -92,7 +89,15 @@ void Esp32Hardware::update() {
     case TURNING:
       chute.run();
       if (chute.distanceToGo() == 0) {
-        chute.disableOutputs();
+        phase_ = SETTLING;
+        phaseSince_ = millis();
+      }
+      break;
+    case SETTLING:
+      // The coils stay on a moment so the rotor really reaches the last step. Switched off at
+      // once, it stops one half-step short and the error adds up over many sorts.
+      if (millis() - phaseSince_ >= CHUTE_SETTLE_MS) {
+        chute.disableOutputs();       // off before the servo moves: they never draw current together
         floorServo.write(FLOOR_OPEN_DEG);
         phase_ = DROPPING;
         phaseSince_ = millis();

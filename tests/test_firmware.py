@@ -1,8 +1,11 @@
-"""The ESP32 firmware's controller, compiled for this computer, driven by the laptop's own code.
+"""The ESP32 firmware, compiled for this computer and tested before any part arrives.
 
-firmware/test/host_sim.cpp runs firmware/smart_bin/bin_controller.cpp with simulated sensors and
-talks over stdin/stdout like the USB serial port. These tests connect the app's EspBridge and Cycle
-to it, so the firmware and the app are checked against each other before any part arrives.
+- firmware/test/host_sim.cpp runs firmware/smart_bin/bin_controller.cpp with simulated sensors and
+  talks over stdin/stdout like the USB serial port. Most tests here connect the app's EspBridge and
+  Cycle to it, so the firmware and the app are checked against each other.
+- CompiledTests builds and runs the C++ tests in firmware/test: controller_test.cpp (the state machine
+  with a simulated clock, plus random runs) and board_test.cpp (the whole firmware with the real
+  AccelStepper library on a simulated board).
 
 Needs a C++ compiler: g++ or clang++ on the PATH, or `pip install ziglang`. Skipped otherwise.
 """
@@ -262,6 +265,55 @@ class WithTheApp(FirmwareTest):
         self.esp.put(15, metal=True)
         result = cycle.run_once(timeout=3.0)
         self.assertEqual((result["decision"].bin, result["decision"].reason), (4, "metal_sensor"))
+
+
+def _accelstepper_src():
+    """AccelStepper's source folder: downloaded by `pio run`, or installed by the Arduino IDE."""
+    candidates = [os.environ.get("ACCELSTEPPER_SRC", ""),
+                  FIRMWARE / ".pio" / "libdeps" / "esp32dev" / "AccelStepper" / "src",
+                  Path.home() / "Documents" / "Arduino" / "libraries" / "AccelStepper" / "src",
+                  Path.home() / "Arduino" / "libraries" / "AccelStepper" / "src"]
+    for folder in candidates:
+        if folder and (Path(folder) / "AccelStepper.cpp").is_file():
+            return Path(folder)
+    return None
+
+
+class CompiledTests(unittest.TestCase):
+    """The C++ tests in firmware/test. Each prints one line per test and exits with 1 on a failure."""
+
+    def build(self, name, sources, flags):
+        exe = Path(_build_dir.name) / (name + (".exe" if os.name == "nt" else ""))
+        subprocess.run(_compiler() + ["-std=c++17", "-O1", *flags, *map(str, sources), "-o", str(exe)],
+                       check=True, capture_output=True, timeout=600)
+        return exe
+
+    def run_exe(self, exe, *args):
+        result = subprocess.run([str(exe), *args], capture_output=True, text=True, timeout=600)
+        self.assertEqual(result.returncode, 0, msg=result.stdout[-4000:])
+        return result.stdout
+
+    def test_controller_with_a_simulated_clock(self):
+        exe = self.build("controller_test",
+                         [FIRMWARE / "test" / "controller_test.cpp", FIRMWARE / "smart_bin" / "bin_controller.cpp"],
+                         ["-I", str(FIRMWARE / "smart_bin")])
+        self.assertIn(" 0 failed", self.run_exe(exe, "30"))   # 30 random runs
+
+    def test_whole_firmware_on_a_simulated_board(self):
+        accel = _accelstepper_src()
+        if accel is None:
+            self.skipTest("AccelStepper source not found: run `pio run` in firmware/ once, "
+                          "or install AccelStepper in the Arduino IDE, or set ACCELSTEPPER_SRC")
+        smart_bin = FIRMWARE / "smart_bin"
+        exe = self.build("board_test",
+                         [FIRMWARE / "test" / "board_test.cpp", smart_bin / "esp32_hardware.cpp",
+                          smart_bin / "bin_controller.cpp", accel / "AccelStepper.cpp"],
+                         ["-DARDUINO=100", "-I", str(FIRMWARE / "test" / "fake_arduino"), "-I", str(smart_bin),
+                          "-I", str(accel)])
+        # power on at 0, 15 s before micros() wraps (71.6 min), 20 s before millis() wraps (49.7 days)
+        for start in ("0", "4279967296", "4294947296000"):
+            with self.subTest(power_on_at_us=start):
+                self.run_exe(exe, start)
 
 
 if __name__ == "__main__":

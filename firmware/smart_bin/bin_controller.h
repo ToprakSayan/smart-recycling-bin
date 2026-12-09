@@ -8,6 +8,7 @@
 //   HOLDING  --SORT:<bin>-->              SORTING (the user answered on the screen)
 //   HOLDING  --item taken out-->          IDLE
 //   SORTING  --mechanism finished-->      IDLE (sends DONE:<bin>), or HOLDING (ERR:STUCK)
+//   IDLE     --MOVE:<bin> (by hand)-->    MOVING --finished--> IDLE (sends MOVED:<bin>)
 //
 // It only uses the Hardware interface, so it runs the same on the ESP32 and in the
 // computer simulation (firmware/test).
@@ -42,12 +43,12 @@ private:
   void finishWeighing();
   void finishSort();
   void rearm();
+  bool rearming(uint32_t t);
   float sampleSpread() const;
   static int parseBin(const char* arg);
 
   Hardware& hw_;
   State state_ = STARTING;
-  State stateBeforeMove_ = IDLE;
   uint32_t stateSince_ = 0;
 
   // IR sensor, debounced
@@ -70,8 +71,11 @@ private:
 
   uint32_t nextStartTry_ = 0;
   bool reportedNotEmpty_ = false;
-  uint32_t ignoreUntil_ = 0;
+  bool rearming_ = false;            // ignoring the sensors for a moment after DONE
+  uint32_t rearmedAt_ = 0;
   int bin_ = 0;
+  bool mechanismDone_ = false;
+  uint32_t mechanismDoneAt_ = 0;
 
   char line_[40];
   int lineLen_ = 0;

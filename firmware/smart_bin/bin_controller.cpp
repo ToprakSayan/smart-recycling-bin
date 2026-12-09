@@ -1,6 +1,7 @@
 #include "bin_controller.h"
 
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,6 +9,13 @@
 // true when time t has reached the deadline (works across the 49 day millis() wrap)
 static bool reached(uint32_t t, uint32_t deadline) {
   return (int32_t)(t - deadline) >= 0;
+}
+
+// grams as a whole number for the messages: never negative, never too big for an int
+static int toGrams(float g) {
+  if (!(g > 0)) return 0;          // also catches NaN
+  if (g > 99999) return 99999;
+  return (int)(g + 0.5f);
 }
 
 BinController::BinController(Hardware& hw) : hw_(hw) {}
@@ -27,9 +35,10 @@ const char* BinController::stateName(State s) {
 
 void BinController::begin() {
   uint32_t t = hw_.now();
-  lastRaw_ = itemPresent_ = hw_.itemSensed();
+  lastRaw_ = hw_.itemSensed();     // debounced like always: a flicker at power on is not an item
+  itemPresent_ = false;
   rawSince_ = t;
-  nextStartTry_ = t;
+  nextStartTry_ = t + IR_PRESENT_MS;
   setState(STARTING);
 }
 
@@ -67,7 +76,7 @@ void BinController::loop() {
       break;
 
     case IDLE:
-      if (!reached(t, ignoreUntil_)) break;
+      if (rearming(t)) break;
       if (itemPresent_ || weightPresent_) startWeighing();
       break;
 
@@ -92,17 +101,32 @@ void BinController::loop() {
       if (!itemPresent_ && !weightPresent_) setState(IDLE);  // the user took the item out
       break;
 
-    case SORTING:
-      if (!hw_.sortRunning()) finishSort();
+    case SORTING: {
+      if (hw_.sortRunning()) break;
+      // The mechanism has finished. The chamber should be empty now.
+      if (!mechanismDone_) {
+        mechanismDone_ = true;
+        mechanismDoneAt_ = t;
+      }
+      // how long the IR has seen something without a break since the mechanism finished
+      uint32_t seenSince = (int32_t)(rawSince_ - mechanismDoneAt_) > 0 ? rawSince_ : mechanismDoneAt_;
+      if (!CHECK_EMPTY_AFTER_SORT || !lastRaw_) {
+        finishSort();
+      } else if (t - seenSince >= IR_PRESENT_MS) {
+        hw_.sendLine("ERR:STUCK");   // still there: the laptop shows an error and the item stays
+        setState(HOLDING);
+      }
+      // otherwise wait: it may be the floor closing or the item still falling
       break;
+    }
 
     case MOVING:
       if (!hw_.sortRunning()) {
         char msg[16];
         snprintf(msg, sizeof msg, "MOVED:%d", bin_);
+        setState(IDLE);
+        rearm();
         hw_.sendLine(msg);
-        setState(stateBeforeMove_);
-        if (state_ == IDLE) rearm();
       }
       break;
   }
@@ -127,6 +151,7 @@ void BinController::readScale() {
 
   heavyInRow_ = g >= WEIGHT_TRIGGER_G ? heavyInRow_ + 1 : 0;
   lightInRow_ = g < EMPTY_MAX_G ? lightInRow_ + 1 : 0;
+  if (rearming(hw_.now())) heavyInRow_ = 0;  // floor still shaking after DONE: don't count
   if (heavyInRow_ >= WEIGHT_TRIGGER_SAMPLES) weightPresent_ = true;
   if (lightInRow_ >= WEIGHT_TRIGGER_SAMPLES) weightPresent_ = false;
 
@@ -173,8 +198,13 @@ void BinController::finishWeighing() {
   }
   float sum = 0;
   for (int i = 0; i < sampleCount_; i++) sum += samples_[i];
-  float avg = sum / sampleCount_;
-  int grams = avg <= 0 ? 0 : (int)(avg + 0.5f);
+  float avg = sum / (float)sampleCount_;
+  if (!(fabsf(avg) < 100000)) {     // NaN, infinite or absurd: the scale is broken or not calibrated
+    hw_.sendLine("ERR:SCALE");
+    setState(HOLDING);
+    return;
+  }
+  int grams = toGrams(avg);
   int metal = metalCount_ >= METAL_MIN_SAMPLES ? 1 : 0;
 
   char msg[24];
@@ -184,11 +214,6 @@ void BinController::finishWeighing() {
 }
 
 void BinController::finishSort() {
-  if (CHECK_EMPTY_AFTER_SORT && hw_.itemSensed()) {
-    hw_.sendLine("ERR:STUCK");      // the laptop shows an error and the item stays
-    setState(HOLDING);
-    return;
-  }
   char msg[16];
   snprintf(msg, sizeof msg, "DONE:%d", bin_);
   setState(IDLE);
@@ -204,7 +229,15 @@ void BinController::rearm() {
   itemPresent_ = false;
   rawSince_ = t;
   clearWeight();
-  ignoreUntil_ = t + REARM_MS;
+  rearming_ = true;
+  rearmedAt_ = t;
+}
+
+// true for REARM_MS after rearm(). A flag and a start time, not a deadline: a deadline compared
+// with millis() goes wrong when the bin has been on for more than 24.8 days.
+bool BinController::rearming(uint32_t t) {
+  if (rearming_ && t - rearmedAt_ >= REARM_MS) rearming_ = false;
+  return rearming_;
 }
 
 // ---------- messages from the laptop ----------
@@ -260,6 +293,7 @@ void BinController::handleLine(const char* line) {
       hw_.sendLine("ERR:BIN");
     } else if (state_ == WAITING || state_ == HOLDING) {
       bin_ = bin;
+      mechanismDone_ = false;
       setState(SORTING);
       hw_.startSort(bin);
     } else if (state_ == IDLE || state_ == STARTING) {
@@ -286,7 +320,7 @@ void BinController::handleLine(const char* line) {
 
   } else if (strcmp(cmd, "STATUS") == 0) {
     char msg[64];
-    snprintf(msg, sizeof msg, "STATUS:%s,G:%d,M:%d,IR:%d", stateName(state_), (int)lastGrams_,
+    snprintf(msg, sizeof msg, "STATUS:%s,G:%d,M:%d,IR:%d", stateName(state_), toGrams(lastGrams_),
              hw_.metalSensed() ? 1 : 0, hw_.itemSensed() ? 1 : 0);
     hw_.sendLine(msg);
 
@@ -297,17 +331,21 @@ void BinController::handleLine(const char* line) {
     } else if (state_ == STARTING || state_ == SORTING || state_ == MOVING) {
       hw_.sendLine("ERR:BUSY");
     } else {
-      char msg[32];
-      snprintf(msg, sizeof msg, "CAL:%.1f", hw_.calibrate(known));
-      hw_.sendLine(msg);
+      float factor = hw_.calibrate(known);
+      if (factor == 0) {
+        hw_.sendLine("ERR:CAL");     // nothing on the scale: the old factor is kept
+      } else {
+        char msg[32];
+        snprintf(msg, sizeof msg, "CAL:%.1f", (double)factor);
+        hw_.sendLine(msg);
+      }
     }
 
   } else if (strcmp(cmd, "MOVE") == 0) {
     int bin = parseBin(arg);
     if (bin == 0) {
       hw_.sendLine("ERR:BIN");
-    } else if (state_ == IDLE || state_ == HOLDING) {
-      stateBeforeMove_ = state_;
+    } else if (state_ == IDLE) {    // only with an empty chamber, it would drop a held item
       bin_ = bin;
       setState(MOVING);
       hw_.startSort(bin);

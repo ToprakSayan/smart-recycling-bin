@@ -13,11 +13,12 @@
 
 // ---------- Pins (ESP32 DevKit) ----------
 // Inputs use the internal pull-up, so do not move them to GPIO 34 to 39 (they have none).
-// GPIO 6 to 11 are used by the flash chip, never use them.
+// GPIO 6 to 11 are used by the flash chip, never use them. GPIO 16 and 17 are taken by the
+// PSRAM on WROVER boards, so they are not used either.
 #define PIN_IR          27   // IR obstacle sensor output
 #define PIN_METAL       23   // PC817 output (collector), the metal sensor drives the PC817 LED
-#define PIN_HX711_DT    16
-#define PIN_HX711_SCK    4
+#define PIN_HX711_DT    19
+#define PIN_HX711_SCK   18
 #define PIN_SERVO       13   // SG90 signal, tips the chamber floor
 #define PIN_STEPPER_IN1 25   // ULN2003 IN1 to IN4, turns the chute
 #define PIN_STEPPER_IN2 26
@@ -26,9 +27,13 @@
 #define PIN_STATUS_LED   2   // LED on the board: on while an item is in the chamber
 
 // Most IR modules (FC-51) pull their output LOW when they see something.
+#ifndef IR_ACTIVE_LOW
 #define IR_ACTIVE_LOW    true
+#endif
 // Metal sensor through the PC817 with INPUT_PULLUP: metal pulls the pin LOW.
+#ifndef METAL_ACTIVE_LOW
 #define METAL_ACTIVE_LOW true
+#endif
 
 // ---------- IR sensor ----------
 #ifndef IR_PRESENT_MS
@@ -84,6 +89,7 @@
 #define CHUTE_BIN2_STEPS 1024      // 90 degrees
 #define CHUTE_BIN3_STEPS 2048      // 180 degrees
 #define CHUTE_BIN4_STEPS 3072      // 270 degrees
+#define CHUTE_SETTLE_MS 30         // coils stay on after the last step so the rotor gets there
 #define CHUTE_SHORTEST_PATH true   // turn whichever way is shorter (false: never pass through 360/0)
 
 #define FLOOR_CLOSED_DEG 0         // servo angle that holds the item in the chamber
@@ -94,7 +100,8 @@
 #ifndef FLOOR_CLOSE_MS
 #define FLOOR_CLOSE_MS 250         // time for the floor to close again before DONE
 #endif
-// After sorting, if the IR still sees something, the item is stuck: ERR:STUCK instead of DONE.
+// After sorting, if the IR still sees something for IR_PRESENT_MS, the item is stuck:
+// ERR:STUCK instead of DONE. (A short flash of the falling item or the closing floor is ignored.)
 #define CHECK_EMPTY_AFTER_SORT true
 
 // ---------- Startup ----------

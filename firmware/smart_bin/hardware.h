@@ -23,7 +23,7 @@ public:
   virtual bool scaleReady() = 0;            // a new sample can be read without waiting
   virtual float readGrams() = 0;            // one sample in grams, after tare
   virtual void tareScale() = 0;             // zero the scale (blocks about one second)
-  virtual float calibrate(float knownGrams) = 0;  // known weight on the scale -> new factor
+  virtual float calibrate(float knownGrams) = 0;  // known weight on the scale -> new factor, 0 if it failed
 
   // Mechanism
   virtual void startSort(int bin) = 0;      // start moving the item to bin 1 to 4

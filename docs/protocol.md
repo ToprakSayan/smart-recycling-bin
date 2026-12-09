@@ -23,7 +23,7 @@ This file is the contract between the parts. As long as everyone follows it, eac
 
 | Error code | When |
 |---|---|
-| `ERR:SCALE` | The HX711 does not answer (at start, repeated every 2 s instead of `READY`), or gave no weight for an item |
+| `ERR:SCALE` | The HX711 does not answer (at start, repeated every 2 s instead of `READY`), or gave no weight (or an impossible one) for an item |
 | `ERR:NOT_EMPTY` | At start, or on `TARE`: something is in the chamber, so the scale can't be zeroed |
 | `ERR:TIMEOUT` | No `SORT` or `HOLD` within 10 s after `W:`. The item is kept |
 | `ERR:STUCK` | After sorting, the IR still sees the item. Sent instead of `DONE`, the item is kept |
@@ -71,7 +71,7 @@ ESP → DONE:2
 - The laptop waits up to 5 seconds for `DONE` after `SORT`, then shows an error and keeps the item.
 - Target for the whole cycle, from `ITEM` to `DONE`: under 2 seconds.
 
-The ESP also understands `STATUS`, `CAL:<grams>` and `MOVE:<bin>` for testing by hand with the Serial Monitor (see [../firmware/README.md](../firmware/README.md)). The app never sends them.
+The ESP also understands `STATUS`, `CAL:<grams>` and `MOVE:<bin>` for testing by hand with the Serial Monitor (see [../firmware/README.md](../firmware/README.md)). The app never sends them. `CAL` answers `ERR:CAL` when the scale sees almost nothing.
 
 ## 2. Decision logic (sensor fusion)
 
