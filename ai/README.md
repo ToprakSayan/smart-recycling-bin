@@ -32,6 +32,9 @@ Datasets are not committed. Shared Drive link: [add link]
 {"class": "plastic", "confidence": 0.82, "scores": {"paper": 0.04, "plastic": 0.82, "glass": 0.12, "metal": 0.02, "other": 0.00}}
 ```
 
+The trained runtime adapter is [app/classifier.py](../app/classifier.py). It loads
+`ai/models/smart_bin_classifier.pth` by default.
+
 ## Results for the report
 
 - Per class accuracy and confusion matrix on a held out test set

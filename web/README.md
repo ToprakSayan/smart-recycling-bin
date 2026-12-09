@@ -2,7 +2,7 @@
 
 Owner: Helin Ülgay
 
-Two pages, served by the Python app in `app/`. Nothing to install: the phone opens the page in its browser.
+The responsive sorting screen is served by `app/server.py`. The phone opens it in its browser; the app's Python dependencies are listed in `app/requirements.txt`.
 
 Batuhan's web demo is the starting point.
 
@@ -13,20 +13,18 @@ Batuhan's web demo is the starting point.
 | Waiting | "Put your waste in" |
 | Analyzing | "Analyzing..." |
 | Result | "Plastic (82%) → bin 2", with the weight, the metal reading and how the decision was made |
-| Ask | Low confidence: "Plastic or glass?" with two big buttons. The answer is saved as new training data |
+| Ask | Low confidence: "Plastic or glass?" with two big buttons. The selected answer is sent back to the sorting cycle |
 | Other | "This can't be recycled here, please take it back" |
 
 Our bin sorts by itself, so the screen says where the item is going, not where the user should throw it.
 
 Photos are taken by the USB camera on the laptop side. This page only shows the results.
 
-## 2. Statistics dashboard (laptop or tablet, for the jury)
+## 2. Basic live statistics
 
-- Total items and distribution by class (Chart.js is enough)
-- Estimated fill level of each bin
-- How often users corrected the model (real world accuracy)
-- Latest items with their photos
-- Estimated CO₂ saved, links to SDG 12
+The current screen shows the item count, class totals, and recent predictions. These
+records are held in memory and reset when the server restarts. Persistent history,
+photos, fill-level estimates, and CO₂ calculations are not implemented yet.
 
 ## Phone setup
 
@@ -36,6 +34,16 @@ Photos are taken by the USB camera on the laptop side. This page only shows the 
 
 The laptop's own screen works too if there is no phone or tablet.
 
-## Start with fake data
+## Run with fake ESP
 
-Build the pages against the message formats in `docs/protocol.md` before the app is ready.
+From the repository root:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r app\requirements.txt
+.\.venv\Scripts\python.exe -m app.server --fake
+```
+
+Open `http://127.0.0.1:8000` and upload a photo to run it through the trained model.
+For the real USB camera and ESP32, use `.\.venv\Scripts\python.exe -m app.server --port COM5`.
+See [the app README](../app/README.md) for setup details.

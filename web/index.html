@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Recycling Bin</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f3f6f4; color: #17231c; }
+    body { max-width: 760px; margin: 0 auto; padding: 24px; }
+    main { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px #163c2012; }
+    h1 { margin-top: 0; }
+    #status { padding: 14px; border-radius: 10px; background: #eaf3ec; min-height: 24px; }
+    form { display: grid; gap: 12px; margin: 20px 0; }
+    label { display: grid; gap: 6px; }
+    input, button { font: inherit; padding: 10px; }
+    button { border: 0; border-radius: 8px; background: #176b3a; color: white; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    #answers { display: flex; gap: 10px; }
+    #stats { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; list-style: none; }
+    #stats li { background: #edf2ee; border-radius: 8px; padding: 8px 12px; }
+    #latest { padding-left: 20px; }
+    .error { color: #a32121; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Smart Recycling Bin</h1>
+    <p id="status" role="status">Connecting to the application...</p>
+    <section id="answer-section" hidden>
+      <h2>Which material is it?</h2>
+      <div id="answers"></div>
+    </section>
+    <section id="demo">
+      <h2>Test the AI (fake ESP mode)</h2>
+      <form id="demo-form">
+        <label>Waste photo <input type="file" name="image" accept="image/*" required></label>
+        <label>Weight in grams <input type="number" name="weight_g" min="0" value="25" required></label>
+        <label><span><input type="checkbox" name="metal"> Metal sensor detected metal</span></label>
+        <button id="submit" type="submit">Classify uploaded photo</button>
+      </form>
+    </section>
+    <h2>Items processed: <span id="total">0</span></h2>
+    <ul id="stats"></ul>
+    <h2>Recent items</h2>
+    <ol id="latest"></ol>
+  </main>
+  <script>
+    const statusBox = document.querySelector("#status");
+    const answerSection = document.querySelector("#answer-section");
+    const WAITING_TEXT = "Put your waste in the chamber.";
+    const KEEP_RESULT_MS = 5000;  // a result, hold or error message stays this long before WAITING_TEXT
+    let waitingItemId = null;
+    let cycleState = null;        // last "status" from the app: "waiting" or "analyzing"
+    let keepUntil = 0;
+    let keepTimer = null;
+    let answering = false;
+
+    function setStatus(text, isError = false) {
+      clearTimeout(keepTimer);
+      keepUntil = 0;
+      statusBox.textContent = text;
+      statusBox.classList.toggle("error", isError);
+    }
+
+    // The app sends "waiting" right after a result, so without this the result would vanish at once.
+    function showAndKeep(text, isError = false) {
+      setStatus(text, isError);
+      keepUntil = Date.now() + KEEP_RESULT_MS;
+      keepTimer = setTimeout(() => {
+        if (cycleState === "waiting") setStatus(WAITING_TEXT);
+      }, KEEP_RESULT_MS);
+    }
+
+    function setAnswerButtons(enabled) {
+      for (const button of document.querySelectorAll("#answers button")) button.disabled = !enabled;
+    }
+
+    function showEvent(event) {
+      if (event.type === "status") {
+        cycleState = event.state;
+        if (event.state === "analyzing") setStatus("Analyzing the item...");
+        else if (Date.now() >= keepUntil) setStatus(WAITING_TEXT);
+      } else if (event.type === "detected") {
+        showAndKeep(`${event.class} (${Math.round(event.conf * 100)}%) → bin ${event.bin}; ${event.weight} g; ${event.reason}`);
+        answerSection.hidden = true;
+        waitingItemId = null;
+        refreshData();
+      } else if (event.type === "ask") {
+        waitingItemId = event.id;
+        setStatus("The model is unsure. Choose the correct material:");
+        const area = document.querySelector("#answers");
+        area.replaceChildren(...event.options.map(cls => {
+          const button = document.createElement("button");
+          button.textContent = cls;
+          button.onclick = () => answer(cls);
+          return button;
+        }));
+        answerSection.hidden = false;
+      } else if (event.type === "hold") {
+        showAndKeep("This item cannot be sorted here. Please remove it from the chamber.");
+        answerSection.hidden = true;
+        refreshData();
+      } else if (event.type === "error") {
+        showAndKeep(`${event.step}: ${event.message}`, true);
+        refreshData();
+      }
+    }
+
+    async function answer(cls) {
+      if (answering) return;      // a double tap must not send the answer twice
+      answering = true;
+      setAnswerButtons(false);
+      try {
+        const response = await fetch("/api/answer", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({id: waitingItemId, class: cls})
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          showAndKeep(data.error || "Could not submit the answer.", true);
+          if (response.status !== 409) setAnswerButtons(true);   // 409: already answered, nothing to retry
+          return;
+        }
+        answerSection.hidden = true;
+        waitingItemId = null;
+        showAndKeep(`Sorted as ${data.class} → bin ${data.bin}.`);
+        refreshData();
+      } catch {
+        showAndKeep("Could not reach the application. Try again.", true);
+        setAnswerButtons(true);
+      } finally {
+        answering = false;
+      }
+    }
+
+    async function refreshData() {
+      const [statsResponse, itemsResponse] = await Promise.all([fetch("/api/stats"), fetch("/api/items?limit=10")]);
+      const stats = await statsResponse.json();
+      const items = await itemsResponse.json();
+      document.querySelector("#total").textContent = stats.total;
+      document.querySelector("#stats").replaceChildren(...Object.entries(stats.by_class)
+        .concat([["other", stats.other], ["errors", stats.errors]]).map(([cls, count]) => {
+          const li = document.createElement("li");
+          li.textContent = `${cls}: ${count}`;
+          return li;
+        }));
+      document.querySelector("#latest").replaceChildren(...items.map(item => {
+        const li = document.createElement("li");
+        const cls = item.final_class || item.class || "unknown";
+        li.textContent = `#${item.id} ${cls} (${Math.round(item.confidence * 100)}%), ${item.weight_g ?? "?"} g${item.error ? ` — ${item.error}` : ""}`;
+        return li;
+      }));
+    }
+
+    document.querySelector("#demo-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = document.querySelector("#submit");
+      button.disabled = true;
+      try {
+        const formData = new FormData(event.currentTarget);
+        formData.set("metal", event.currentTarget.elements.metal.checked ? "true" : "false");
+        const response = await fetch("/api/demo-item", {method: "POST", body: formData});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not submit the photo.");
+        // the result may already be on screen through the WebSocket; do not cover it
+        if (cycleState !== "analyzing" && Date.now() >= keepUntil) {
+          setStatus("Photo received; waiting for classification...");
+        }
+      } catch (error) {
+        showAndKeep(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    function connect() {
+      const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+      const socket = new WebSocket(`${scheme}//${location.host}/ws`);
+      socket.onmessage = message => showEvent(JSON.parse(message.data));
+      socket.onclose = () => setTimeout(connect, 1500);
+      socket.onerror = () => socket.close();
+    }
+    connect();
+    refreshData();
+  </script>
+</body>
+</html>
