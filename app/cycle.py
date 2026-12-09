@@ -24,12 +24,14 @@ ESP_FAILURES = (EspError, TimeoutError)
 
 
 class Cycle:
-    def __init__(self, bridge, camera, classifier, on_event=None, sort_timeout: float = 3.0):
+    def __init__(self, bridge, camera, classifier, on_event=None, sort_timeout: float = 5.0):
         self.bridge = bridge
         self.camera = camera
         self.classifier = classifier
         self.on_event = on_event or (lambda event: None)
-        self.sort_timeout = sort_timeout   # how long to wait for DONE from the ESP32
+        # How long to wait for DONE before calling it a failure. The chute needs up to about
+        # 3.5 s for the farthest bin (firmware/README.md), so 5 s leaves room.
+        self.sort_timeout = sort_timeout
         self._ids = count(1)
         self.pending = None     # item waiting for the user's answer
         self._answering = threading.Lock()  # one answer at a time, so a double tap sorts once

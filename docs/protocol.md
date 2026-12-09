@@ -15,11 +15,22 @@ This file is the contract between the parts. As long as everyone follows it, eac
 | Message | Meaning |
 |---|---|
 | `READY` | ESP started and the sensors are OK |
-| `ITEM` | The IR sensor saw an item in the chamber |
+| `ITEM` | An item is in the chamber (the IR sensor saw it, or the scale felt it if the IR missed a flat item) |
 | `W:<grams>,M:<0 or 1>` | Weight in whole grams after the scale settles, and the metal sensor reading. Sent right after `ITEM` |
 | `DONE:<bin>` | The item reached the bin and the mechanism is ready for the next one |
-| `ERR:<code>` | Something went wrong, for example `ERR:SCALE`, `ERR:TIMEOUT` |
+| `ERR:<code>` | Something went wrong, see the codes below |
 | `PONG` | Answer to `PING` |
+
+| Error code | When |
+|---|---|
+| `ERR:SCALE` | The HX711 does not answer (at start, repeated every 2 s instead of `READY`), or gave no weight for an item |
+| `ERR:NOT_EMPTY` | At start, or on `TARE`: something is in the chamber, so the scale can't be zeroed |
+| `ERR:TIMEOUT` | No `SORT` or `HOLD` within 10 s after `W:`. The item is kept |
+| `ERR:STUCK` | After sorting, the IR still sees the item. Sent instead of `DONE`, the item is kept |
+| `ERR:BIN` | `SORT` with a bin other than 1 to 4 |
+| `ERR:NO_ITEM` | `SORT` while the chamber is empty |
+| `ERR:BUSY` | `SORT` while the mechanism is still moving or the item is still being weighed |
+| `ERR:UNKNOWN` | A message the ESP doesn't know |
 
 ### Laptop → ESP
 
@@ -57,7 +68,10 @@ ESP → DONE:2
 
 - The ESP sends `W:` within 1 second after `ITEM`.
 - If the ESP gets neither `SORT` nor `HOLD` within 10 seconds, it keeps the item and sends `ERR:TIMEOUT`.
+- The laptop waits up to 5 seconds for `DONE` after `SORT`, then shows an error and keeps the item.
 - Target for the whole cycle, from `ITEM` to `DONE`: under 2 seconds.
+
+The ESP also understands `STATUS`, `CAL:<grams>` and `MOVE:<bin>` for testing by hand with the Serial Monitor (see [../firmware/README.md](../firmware/README.md)). The app never sends them.
 
 ## 2. Decision logic (sensor fusion)
 
@@ -83,7 +97,7 @@ The thresholds are first guesses. Tune them with the week 8 tests.
 {"type": "detected", "id": 42, "class": "plastic", "conf": 0.82, "weight": 25, "metal": false, "bin": 2, "reason": "model"}
 {"type": "ask", "id": 43, "options": ["plastic", "glass"]}
 {"type": "hold", "id": 44}
-{"type": "error", "id": 45, "step": "sorting", "message": "no DONE: from the ESP32 in 3.0 s"}
+{"type": "error", "id": 45, "step": "sorting", "message": "no DONE: from the ESP32 in 5.0 s"}
 ```
 
 `error` means a part failed (`step`: `camera`, `model`, `sorting` or `esp`). The item is kept in the chamber; the screen can show "Something went wrong, please wait or call for help".
