@@ -51,6 +51,7 @@
 #define SCALE_FACTOR 420.0f
 #endif
 #define TARE_SAMPLES 10       // samples averaged when zeroing (about 1 s at 10 samples per second)
+#define SCALE_SAMPLE_TIMEOUT_MS 300  // TARE / CAL give up if the HX711 sends no sample this long
 #define SETTLE_SAMPLES 4      // the last this many samples must agree ...
 #define SETTLE_TOLERANCE_G 2.0f  // ... within this many grams
 #ifndef WEIGH_MIN_MS
