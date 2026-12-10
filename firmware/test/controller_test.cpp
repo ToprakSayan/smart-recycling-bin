@@ -8,6 +8,7 @@
 // Build and run (tests/test_firmware.py does this):
 //   g++ -std=c++17 -I ../smart_bin controller_test.cpp ../smart_bin/bin_controller.cpp -o t && ./t
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -84,9 +85,25 @@ public:
       return g;
     }
     sign_ = -sign_;
-    return grams + noise * sign_;
+    return grams + noise * sign_ - zero;
   }
-  void tareScale() override { tares++; }
+  float zero = 0;                   // what tare and zero tracking took off
+  void tareScale() override {
+    tares++;
+    if (std::isfinite(grams)) zero = grams;
+  }
+  int zeroShifts = 0;
+  void zeroBy(float g) override {
+    zeroShifts++;
+    zero += g;
+  }
+  bool chuteLost = false;
+  int homes = 0;
+  bool chuteKnown() override { return !chuteLost; }
+  void homeChute() override {
+    homes++;
+    chuteLost = false;
+  }
   float calFactor = 123.4f;         // what calibrate() returns, 0 = failed
   float calibrate(float) override { return calFactor; }
   void startSort(int bin) override {
@@ -625,21 +642,123 @@ static void items_are_found_at_any_uptime() {
   }
 }
 
+static void chute_lost_at_power_on_waits_for_home() {
+  Rig r;
+  r.hw.chuteLost = true;                           // reset while the chute was turning
+  r.c.begin();
+  r.run(4500);
+  CHECK_STR(r.take(), "ERR:HOME | ERR:HOME | ERR:HOME");
+  CHECK(r.hw.tares == 0);
+  r.send("SORT:1");
+  CHECK_STR(r.take(), "ERR:NO_ITEM");              // nothing is sorted to a wrong bin
+  r.send("HOME");                                  // turned to bin 1 by hand
+  r.run(5);
+  CHECK_STR(r.take(), "HOMED | READY");
+  CHECK(r.hw.homes == 1);
+}
+
+static void home_command() {
+  Rig r;
+  r.boot();
+  r.take();
+  r.send("home");
+  CHECK_STR(r.take(), "HOMED");
+  r.hw.ir = true;
+  r.hw.grams = 30;
+  r.until("W:", 2000);
+  r.take();
+  r.send("HOME");                                  // fine with an item waiting: nothing moves
+  CHECK_STR(r.take(), "HOMED");
+  r.send("SORT:2");
+  r.send("HOME");                                  // not while the chute is turning
+  CHECK_STR(r.take(), "ERR:BUSY");
+  r.until("DONE:", 3000);
+  CHECK(r.hw.homes == 2);
+}
+
+static void slow_scale_drift_is_zeroed_not_an_item() {
+  Rig r;
+  r.boot();
+  r.take();
+  for (int s = 0; s <= 120; s++) {                 // the reading creeps up 0.1 g per second
+    r.hw.grams = 0.1f * (float)s;
+    r.run(1000);
+  }
+  CHECK_STR(r.take(), "");                         // 12 g of drift, never an item
+  CHECK(r.hw.zeroShifts > 0);
+  r.send("STATUS");
+  CHECK_STR(r.take(), "STATUS:IDLE,G:0,M:0,IR:0");
+  r.hw.grams = r.hw.zero - 2;                      // and back down 2 g
+  r.run(3000);
+  r.send("STATUS");
+  CHECK_STR(r.take(), "STATUS:IDLE,G:0,M:0,IR:0");
+  r.hw.grams = r.hw.zero + 15;                     // a real flat item is still found
+  r.until("W:", 2000);
+  CHECK_STR(r.take(), "ITEM | W:15,M:0");
+}
+
+static void zero_is_not_tracked_with_an_item_inside() {
+  Rig r;
+  r.boot();
+  r.take();
+  r.hw.ir = true;                                  // the IR sees something light
+  r.hw.grams = 2;
+  r.until("W:", 2000);
+  r.send("HOLD");
+  r.run(5000);
+  CHECK(r.hw.zeroShifts == 0);
+  r.hw.ir = false;                                 // taken out
+  r.hw.grams = 0;
+  r.run(3000);
+  CHECK(r.hw.zeroShifts == 0);                     // reading is 0 already: nothing to correct
+}
+
+static void status_shows_a_negative_weight() {
+  Rig r;
+  r.boot();
+  r.take();
+  r.hw.grams = -40;                                // load cell wires the other way round
+  r.run(1000);
+  r.send("STATUS");
+  CHECK_STR(r.take(), "STATUS:IDLE,G:-40,M:0,IR:0");
+  r.hw.calFactor = -431.5f;
+  r.send("CAL:40");                                // works without waiting for ITEM
+  CHECK_STR(r.take(), "CAL:-431.5");
+}
+
 static void chute_takes_the_shorter_way() {
-  const long rev = 4096;
-  const long bins[4] = {0, 1024, 2048, 3072};
-  CHECK(chuteTarget(0, 3072, rev, true) == -1024);    // bin 1 -> bin 4: back 90 degrees
-  CHECK(chuteTarget(3072, 0, rev, true) == 4096);     // bin 4 -> bin 1: forward 90 degrees
-  CHECK(chuteTarget(-1024, 2048, rev, true) == -2048); // bin 4 (after turning back) -> bin 3: back again
-  long half = chuteTarget(0, 2048, rev, true);          // opposite bin: either way is half a turn
+  const double degs[4] = {0, 90, 180, 270};
+  CHECK(chuteTarget(0, 270, 4096, true) == -1024);    // bin 1 -> bin 4: back 90 degrees
+  CHECK(chuteTarget(3072, 0, 4096, true) == 4096);    // bin 4 -> bin 1: forward 90 degrees
+  CHECK(chuteTarget(-1024, 180, 4096, true) == -2048); // bin 4 (after turning back) -> bin 3: back again
+  long half = chuteTarget(0, 180, 4096, true);          // opposite bin: either way is half a turn
   CHECK(half == 2048 || half == -2048);
-  CHECK(chuteTarget(5000, 3072, rev, false) == 3072);
-  for (long current = -3 * rev; current <= 3 * rev; current += 37) {
-    for (long bin : bins) {
-      long target = chuteTarget(current, bin, rev, true);
-      long move = target - current;
-      CHECK(move >= -rev / 2 && move <= rev / 2);           // never more than half a turn
-      CHECK(((target % rev) + rev) % rev == bin);           // and it ends over the bin
+  CHECK(chuteTarget(5000, 270, 4096, false) == 3072);
+  CHECK(chuteTarget(0, 90, 4075.77, true) == 1019);
+  // Whatever the history, the chute ends within half a step of the bin and never turns more
+  // than half a turn, also when the steps per turn are not a whole number.
+  for (double rev : {4096.0, 4076.0, 4075.77}) {
+    std::mt19937 rng(7);
+    long pos = 0;
+    double worst = 0;
+    long longest = 0;
+    for (int i = 0; i < 20000; i++) {
+      double deg = degs[rng() % 4];
+      long target = chuteTarget(pos, deg, rev, true);
+      longest = std::max(longest, std::labs(target - pos));
+      double bin = deg / 360.0 * rev;
+      double k = std::floor(((double)target - bin) / rev + 0.5);
+      worst = std::max(worst, std::fabs((double)target - (bin + k * rev)));
+      pos = target;
+    }
+    CHECK(worst <= 0.5 + 1e-9);
+    CHECK((double)longest <= rev / 2 + 1);
+    pos = 0;                                       // 1000 turns the same way: 2, 3, 4, 1, 2, ...
+    for (int i = 1; i <= 4000; i++) pos = chuteTarget(pos, degs[i % 4], rev, true);
+    CHECK(std::fabs((double)pos - 1000 * rev) <= 0.5);
+    for (int i = 0; i < 4; i++) {                  // never passing 0: always within the first turn
+      long t = chuteTarget(123456, degs[i], rev, false);
+      CHECK(t >= 0 && (double)t < rev);
     }
   }
 }
@@ -648,7 +767,8 @@ static void chute_takes_the_shorter_way() {
 
 static bool valid_line(const std::string& s) {
   static const char* fixed[] = {"READY", "ITEM", "PONG", "ERR:SCALE", "ERR:NOT_EMPTY", "ERR:TIMEOUT",
-                                "ERR:STUCK", "ERR:BIN", "ERR:NO_ITEM", "ERR:BUSY", "ERR:UNKNOWN", "ERR:CAL"};
+                                "ERR:STUCK", "ERR:BIN", "ERR:NO_ITEM", "ERR:BUSY", "ERR:UNKNOWN", "ERR:CAL",
+                                "ERR:HOME", "HOMED"};
   for (const char* f : fixed)
     if (s == f) return true;
   int a, b, n = 0;
@@ -677,7 +797,7 @@ static void random_messages_and_sensors_follow_the_protocol(uint32_t seed, uint3
 
   static const char* commands[] = {"PING", "SORT:1", "SORT:2", "SORT:3", "SORT:4", "SORT:2", "SORT:0",
                                    "SORT:9", "SORT:", "HOLD", "HOLD", "TARE", "STATUS", "CAL:100",
-                                   "CAL:x", "MOVE:1", "MOVE:4", "MOVE:8", "sort:3", " hold ", "FOO", ""};
+                                   "CAL:x", "MOVE:1", "MOVE:4", "MOVE:8", "sort:3", " hold ", "FOO", "", "HOME"};
   const int nCommands = (int)(sizeof commands / sizeof commands[0]);
 
   bool expectW = false;           // ITEM sent, W: (or ERR:SCALE) not yet
@@ -823,6 +943,11 @@ int main(int argc, char** argv) {
       {"manual_test_commands", manual_test_commands},
       {"works_across_the_49_day_millis_wrap", works_across_the_49_day_millis_wrap},
       {"items_are_found_at_any_uptime", items_are_found_at_any_uptime},
+      {"chute_lost_at_power_on_waits_for_home", chute_lost_at_power_on_waits_for_home},
+      {"home_command", home_command},
+      {"slow_scale_drift_is_zeroed_not_an_item", slow_scale_drift_is_zeroed_not_an_item},
+      {"zero_is_not_tracked_with_an_item_inside", zero_is_not_tracked_with_an_item_inside},
+      {"status_shows_a_negative_weight", status_shows_a_negative_weight},
       {"chute_takes_the_shorter_way", chute_takes_the_shorter_way},
   };
   for (const Test& t : tests) {

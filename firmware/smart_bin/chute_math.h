@@ -3,15 +3,18 @@
 
 #pragma once
 
-// current:    the stepper's position now, in steps (can be negative or more than one turn)
-// binSteps:   the bin's position within one turn, 0 to stepsPerRev - 1
-// Returns the absolute position to move to. With shortest = true the chute turns whichever way
-// is shorter, at most half a turn; with false it goes to binSteps of the same turn.
-inline long chuteTarget(long current, long binSteps, long stepsPerRev, bool shortest) {
-  if (!shortest) return binSteps;
-  long here = ((current % stepsPerRev) + stepsPerRev) % stepsPerRev;
-  long delta = binSteps - here;
-  if (delta > stepsPerRev / 2) delta -= stepsPerRev;
-  if (delta < -stepsPerRev / 2) delta += stepsPerRev;
-  return current + delta;
+#include <math.h>
+
+// current:     the stepper's position now, in half-steps from bin 1 (any number of turns, + or -)
+// binDeg:      the bin's angle from bin 1, 0 to 360
+// stepsPerRev: half-steps in one turn; need not be a whole number (4075.77 for a 63.68:1 gearbox)
+// shortest:    true = turn whichever way is shorter (at most half a turn), false = never pass 0
+//
+// Returns the position to move to. The turn count is worked out from the absolute position
+// every time, so rounding to whole steps never adds up: the chute stays within half a step of
+// the bin however many turns it has made.
+inline long chuteTarget(long current, double binDeg, double stepsPerRev, bool shortest) {
+  double bin = binDeg / 360.0 * stepsPerRev;                       // the bin in the first turn
+  double turns = shortest ? floor(((double)current - bin) / stepsPerRev + 0.5) : 0.0;
+  return lround(bin + turns * stepsPerRev);                        // the nearest copy of the bin
 }

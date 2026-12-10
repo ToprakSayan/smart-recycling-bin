@@ -11,11 +11,19 @@ static bool reached(uint32_t t, uint32_t deadline) {
   return (int32_t)(t - deadline) >= 0;
 }
 
-// grams as a whole number for the messages: never negative, never too big for an int
+// grams as a whole number for W: never negative, never too big for an int
 static int toGrams(float g) {
   if (!(g > 0)) return 0;          // also catches NaN
   if (g > 99999) return 99999;
   return (int)(g + 0.5f);
+}
+
+// grams for STATUS: keeps the sign, so swapped load cell wires show up as a negative weight
+static int signedGrams(float g) {
+  if (!(g == g)) return 0;         // NaN
+  if (g > 99999) return 99999;
+  if (g < -99999) return -99999;
+  return (int)lroundf(g);
 }
 
 BinController::BinController(Hardware& hw) : hw_(hw) {}
@@ -62,6 +70,9 @@ void BinController::loop() {
       if (!reached(t, nextStartTry_)) break;
       if (!hw_.scaleConnected()) {
         hw_.sendLine("ERR:SCALE");
+        nextStartTry_ = t + SCALE_RETRY_MS;
+      } else if (!hw_.chuteKnown()) {
+        hw_.sendLine("ERR:HOME");        // reset during a move: turn the chute to bin 1, send HOME
         nextStartTry_ = t + SCALE_RETRY_MS;
       } else if (itemPresent_) {
         if (!reportedNotEmpty_) hw_.sendLine("ERR:NOT_EMPTY");  // can't zero the scale with an item on it
@@ -155,10 +166,33 @@ void BinController::readScale() {
   if (heavyInRow_ >= WEIGHT_TRIGGER_SAMPLES) weightPresent_ = true;
   if (lightInRow_ >= WEIGHT_TRIGGER_SAMPLES) weightPresent_ = false;
 
+  trackZero(g);
+
   if (state_ == WEIGHING) {
     samples_[sampleNext_] = g;
     sampleNext_ = (sampleNext_ + 1) % SETTLE_SAMPLES;
     if (sampleCount_ < SETTLE_SAMPLES) sampleCount_++;
+  }
+}
+
+// Zero tracking (config.h): with an empty chamber, a small steady reading is drift, not an item.
+void BinController::trackZero(float g) {
+  bool empty = state_ == IDLE && !rearming(hw_.now()) && !lastRaw_ && !itemPresent_;
+  if (!empty || !(fabsf(g) < ZERO_TRACK_MAX_G)) {
+    zeroCount_ = 0;
+    return;
+  }
+  if (zeroCount_ == 0 || g < zeroMin_) zeroMin_ = g;
+  if (zeroCount_ == 0 || g > zeroMax_) zeroMax_ = g;
+  zeroSum_ = zeroCount_ == 0 ? g : zeroSum_ + g;
+  zeroCount_++;
+  if (zeroMax_ - zeroMin_ > ZERO_TRACK_SPREAD_G) {   // still moving: start again from this sample
+    zeroMin_ = zeroMax_ = zeroSum_ = g;
+    zeroCount_ = 1;
+  } else if (zeroCount_ >= ZERO_TRACK_SAMPLES) {
+    float drift = zeroSum_ / (float)zeroCount_;
+    if (fabsf(drift) >= 0.1f) hw_.zeroBy(drift);
+    zeroCount_ = 0;
   }
 }
 
@@ -320,7 +354,7 @@ void BinController::handleLine(const char* line) {
 
   } else if (strcmp(cmd, "STATUS") == 0) {
     char msg[64];
-    snprintf(msg, sizeof msg, "STATUS:%s,G:%d,M:%d,IR:%d", stateName(state_), toGrams(lastGrams_),
+    snprintf(msg, sizeof msg, "STATUS:%s,G:%d,M:%d,IR:%d", stateName(state_), signedGrams(lastGrams_),
              hw_.metalSensed() ? 1 : 0, hw_.itemSensed() ? 1 : 0);
     hw_.sendLine(msg);
 
@@ -339,6 +373,16 @@ void BinController::handleLine(const char* line) {
         snprintf(msg, sizeof msg, "CAL:%.1f", (double)factor);
         hw_.sendLine(msg);
       }
+    }
+
+  } else if (strcmp(cmd, "HOME") == 0) {
+    // the chute was turned to bin 1 by hand
+    if (state_ == SORTING || state_ == MOVING) {
+      hw_.sendLine("ERR:BUSY");
+    } else {
+      hw_.homeChute();
+      hw_.sendLine("HOMED");
+      if (state_ == STARTING) nextStartTry_ = hw_.now();   // carry on starting right away
     }
 
   } else if (strcmp(cmd, "MOVE") == 0) {

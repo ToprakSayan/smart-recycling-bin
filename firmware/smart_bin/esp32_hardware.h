@@ -18,9 +18,13 @@ public:
   void tareScale() override;
   float calibrate(float knownGrams) override;
 
+  void zeroBy(float grams) override;
+
   void startSort(int bin) override;
   bool sortRunning() override;
   void update() override;
+  bool chuteKnown() override;
+  void homeChute() override;
 
   void sendLine(const char* line) override;
 
@@ -29,4 +33,5 @@ private:
   Phase phase_ = READY_PHASE;
   uint32_t phaseSince_ = 0;
   float factor_ = 0;
+  bool chuteKnown_ = true;
 };

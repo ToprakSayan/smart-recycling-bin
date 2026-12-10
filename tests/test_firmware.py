@@ -228,6 +228,14 @@ class Startup(FirmwareTest):
         esp.remove()
         esp.expect("READY")
 
+    def test_chute_lost_after_a_reset_during_a_move(self):
+        esp = self.start("--chute-lost")
+        with self.assertRaisesRegex(EspError, "HOME"):      # never READY: it would sort to wrong bins
+            self.bridge.wait_for("READY", 2.5)
+        esp.write_line("HOME")                              # the chute was turned to bin 1 by hand
+        esp.expect("HOMED")
+        esp.expect("READY")
+
 
 class FixedCamera:
     def capture(self):

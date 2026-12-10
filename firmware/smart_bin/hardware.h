@@ -24,11 +24,14 @@ public:
   virtual float readGrams() = 0;            // one sample in grams, after tare
   virtual void tareScale() = 0;             // zero the scale (blocks about one second)
   virtual float calibrate(float knownGrams) = 0;  // known weight on the scale -> new factor, 0 if it failed
+  virtual void zeroBy(float grams) = 0;     // move the zero by this much, without blocking (zero tracking)
 
   // Mechanism
   virtual void startSort(int bin) = 0;      // start moving the item to bin 1 to 4
   virtual bool sortRunning() = 0;           // true until the mechanism has finished
   virtual void update() = 0;                // called on every loop, lets the motors move
+  virtual bool chuteKnown() = 0;            // false if the ESP was reset while the chute was turning
+  virtual void homeChute() = 0;             // the chute points at bin 1 now (turned there by hand)
 
   virtual void sendLine(const char* line) = 0;  // one message to the laptop, without "\n"
 };

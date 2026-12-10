@@ -9,6 +9,8 @@
 //     45 degrees the item falls into the bin under the chute (or between two bins)
 //   - the load cell gives 10 samples per second; a new item bounces for 0.3 s, the floor shakes
 //     for 0.3 s after closing; its real factor is 462 counts per gram (config.h guesses 420)
+//   - with the HX711 unplugged, its DT pin floats: without a pull-up it reads like random samples
+//   - flash memory (Preferences) that keeps its values through a simulated reset
 //   - bytes from the laptop arrive at 115200 baud
 //
 // Build and run (tests/test_firmware.py does this; ACCEL = AccelStepper's src folder):
@@ -25,6 +27,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
+#include <map>
+#include <new>
 #include <string>
 #include <utility>
 #include <vector>
@@ -82,6 +86,9 @@ std::string tx;
 std::vector<std::pair<uint64_t, std::string>> lines;
 size_t taken = 0;
 
+std::map<std::string, double> flash;   // what the ESP saved with Preferences
+int flashWrites = 0;
+
 int problems = 0;
 std::vector<std::string> problemLog;
 
@@ -90,12 +97,22 @@ void problem(const std::string& what) {
   if (problemLog.size() < 20) problemLog.push_back(what + " at " + std::to_string(us / 1000) + " ms");
 }
 
-const long BIN_POS[4] = {CHUTE_BIN1_STEPS, CHUTE_BIN2_STEPS, CHUTE_BIN3_STEPS, CHUTE_BIN4_STEPS};
+// The simulated motor turns once every CHUTE_STEPS_PER_REV half-steps, as config.h says.
+const double BIN_DEG[4] = {CHUTE_BIN1_DEG, CHUTE_BIN2_DEG, CHUTE_BIN3_DEG, CHUTE_BIN4_DEG};
 
-int binUnderChute() {
-  long p = ((motorPos % CHUTE_STEPS_PER_REV) + CHUTE_STEPS_PER_REV) % CHUTE_STEPS_PER_REV;
-  for (int b = 0; b < 4; b++)
-    if (p == BIN_POS[b]) return b + 1;
+double chuteAngle() {
+  double a = std::fmod((double)motorPos / CHUTE_STEPS_PER_REV * 360.0, 360.0);
+  return a < 0 ? a + 360.0 : a;
+}
+
+double degreesFrom(int bin) {           // how far the chute really is from a bin
+  double d = std::fabs(chuteAngle() - BIN_DEG[bin - 1]);
+  return std::min(d, 360.0 - d);
+}
+
+int binUnderChute() {                   // within half a degree (a half-step is 0.09 degrees)
+  for (int b = 1; b <= 4; b++)
+    if (degreesFrom(b) < 0.5) return b;
   return 0;
 }
 
@@ -229,26 +246,44 @@ void FakeSerial::print(char c) {
   sim::tx += c;
 }
 
-bool hx711Ready() { return sim::scalePlugged && sim::us >= sim::nextSample; }
+// Unplugged, DT floats: with the pull-up it reads HIGH (not ready), without it random levels.
+static bool dtFloatingLow() { return sim::modes[PIN_HX711_DT] != INPUT_PULLUP && (sim::us / 3000) % 2 == 0; }
+
+bool hx711Ready() {
+  if (!sim::scalePlugged) return dtFloatingLow();
+  return sim::us >= sim::nextSample;
+}
 
 long hx711Read() {
   if (!sim::scalePlugged) {
-    sim::problem("read from an unplugged HX711 (the real read() would wait forever)");
-    return 0;
+    if (sim::modes[PIN_HX711_DT] == INPUT_PULLUP)
+      sim::problem("read from an unplugged HX711 with the pull-up (the real read() would wait forever)");
+    sim::advance(60);
+    return (long)((sim::us * 2654435761ull) >> 40) & 0xFFFFFF;   // random bits from a floating pin
   }
   while (sim::us < sim::nextSample) sim::advance(10);   // read() waits for DOUT to go low
   sim::advance(60);                                      // 24 clock pulses
   sim::nextSample = (sim::us / 100000 + 1) * 100000;     // 10 samples per second
-  double g = sim::dust;
+  double g = (double)sim::dust;
   if (sim::item.present) {
     uint64_t age = sim::us - sim::item.placedAt;         // a new item bounces
     double f = age < 100000 ? 1.8 : age < 200000 ? 0.55 : age < 300000 ? 1.15 : 1.0;
-    g += sim::item.grams * f;
+    g += (double)sim::item.grams * f;
   }
   sim::noiseSign = -sim::noiseSign;
   if (sim::us < sim::shakeUntil) g += 8.0 * sim::noiseSign;  // the floor shakes after closing
   g += 0.3 * sim::noiseSign;
   return sim::RAW_OFFSET + lround(sim::TRUE_FACTOR * g);
+}
+
+double flashGet(const char* key, double missing) {
+  auto it = sim::flash.find(key);
+  return it == sim::flash.end() ? missing : it->second;
+}
+
+void flashPut(const char* key, double value) {
+  sim::flash[key] = value;
+  sim::flashWrites++;
 }
 
 void servoWrite(int pin, int angle) {
@@ -344,6 +379,30 @@ static std::string status() {
 
 static double msBetween(uint64_t a, uint64_t b) { return (double)(b - a) / 1000.0; }
 
+// The ESP starts again: the laptop app opened the port, or the servo pulled the 5 V down.
+// RAM is lost (fresh Esp32Hardware and BinController), the flash and the chute stay as they are.
+static void resetBoard() {
+  sim::lastStepValid = false;          // a move cut short is the point of some tests, not a fault
+  for (uint8_t& level : sim::levels) level = 0;
+  sim::sampleMotor();
+  sim::rx.clear();
+  hardware.~Esp32Hardware();
+  new (&hardware) Esp32Hardware();
+  controller.~BinController();
+  new (&controller) BinController(hardware);
+  setup();
+}
+
+static void sortTo(int bin, int grams) {   // drop an item, sort it, wait for DONE
+  put((float)grams);
+  CHECK(expect("W:", 2000) != 0);
+  take();
+  send("SORT:" + std::to_string(bin));
+  CHECK(expect("DONE:", 6000) != 0);
+  CHECK_STR(take(), "DONE:" + std::to_string(bin));
+  runMs(600);
+}
+
 // ---------- scenarios, in order, on one board that stays powered ----------
 
 static void power_on() {
@@ -373,7 +432,7 @@ static void calibration_with_a_known_weight() {
   std::string cal = take();
   float factor = (float)std::atof(cal.c_str() + 4);
   std::printf("     %s (the load cell's real factor is %.1f)\n", cal.c_str(), sim::TRUE_FACTOR);
-  CHECK(std::fabs(factor - sim::TRUE_FACTOR) < 1.0);
+  CHECK(std::fabs((double)factor - sim::TRUE_FACTOR) < 1.0);
   send("HOLD");
   sim::item.present = false;                      // taken out by hand
   runMs(1000);
@@ -384,6 +443,7 @@ static void every_move_between_the_four_bins() {
   // 17 items: every pair (from bin, to bin) once, the same bin included
   const int seq[] = {1, 1, 2, 1, 3, 1, 4, 2, 2, 3, 2, 4, 3, 3, 4, 4, 1};
   double worst[3] = {0, 0, 0};                     // same bin, 90 degrees, 180 degrees
+  int writesBefore = sim::flashWrites;
   for (int i = 0; i < 17; i++) {
     int bin = seq[i];
     int grams = 30 + i;
@@ -399,9 +459,9 @@ static void every_move_between_the_four_bins() {
     CHECK_STR(take(), "DONE:" + std::to_string(bin));
     CHECK(sim::landings.size() == landed + 1);
     if (sim::landings.size() == landed + 1) CHECK(sim::landings.back() == bin);
-    long moved = labs(sim::motorPos - before);
-    CHECK(moved == 0 || moved == 1024 || moved == 2048);
-    int kind = moved == 0 ? 0 : moved == 1024 ? 1 : 2;
+    double deg = (double)labs(sim::motorPos - before) / CHUTE_STEPS_PER_REV * 360.0;
+    CHECK(deg < 0.1 || std::fabs(deg - 90) < 0.1 || std::fabs(deg - 180) < 0.1);
+    int kind = deg < 45 ? 0 : deg < 135 ? 1 : 2;
     double ms = msBetween(t0, t1);
     if (ms > worst[kind]) worst[kind] = ms;
     CHECK(!sim::energized);
@@ -412,12 +472,14 @@ static void every_move_between_the_four_bins() {
   }
   std::printf("     SORT to DONE: same bin %.0f ms, 90 degrees %.0f ms, 180 degrees %.0f ms\n",
               worst[0], worst[1], worst[2]);
-  std::printf("     chute: fastest step %.2f ms apart (%.0f half-steps/s), longest move %ld half-steps\n",
-              (double)sim::minInterval / 1000.0, 1e6 / (double)sim::minInterval, sim::maxMove);
+  std::printf("     chute: fastest step %.2f ms apart (%.0f half-steps/s), longest move %ld half-steps, "
+              "%d flash writes for 17 sorts\n",
+              (double)sim::minInterval / 1000.0, 1e6 / (double)sim::minInterval, sim::maxMove,
+              sim::flashWrites - writesBefore);
   CHECK(worst[0] > 0 && worst[0] < 2000);          // the 2 s target holds for the same bin
   CHECK(worst[2] < 5000);                          // the laptop waits 5 s for DONE
-  CHECK(sim::maxMove <= CHUTE_STEPS_PER_REV / 2);  // never more than half a turn
-  CHECK((double)sim::minInterval >= 1e6 / CHUTE_MAX_SPEED * 0.97);  // never faster than set
+  CHECK((double)sim::maxMove <= CHUTE_STEPS_PER_REV / 2 + 1);  // never more than half a turn
+  CHECK((double)sim::minInterval >= 1e6 / (double)CHUTE_MAX_SPEED * 0.97);  // never faster than set
 }
 
 static void metal_item() {
@@ -529,6 +591,7 @@ static void move_by_hand_runs_the_mechanism_empty() {
 }
 
 static void scale_cable_comes_off() {
+  CHECK(sim::modes[PIN_HX711_DT] == INPUT_PULLUP);  // else the floating pin looks like samples
   sim::scalePlugged = false;
   put(50);
   CHECK(expect("ERR:SCALE", 2000) != 0);
@@ -546,6 +609,94 @@ static void scale_cable_comes_off() {
   runMs(600);
 }
 
+static void app_restart_keeps_the_chute_position() {
+  sortTo(3, 30);
+  resetBoard();                                   // the laptop app is started again
+  CHECK(expect("READY", 3000) != 0);
+  CHECK_STR(take(), "READY");                     // no ERR:HOME: the position was saved
+  size_t landed = sim::landings.size();
+  put(31);
+  CHECK(expect("W:", 2000) != 0);
+  CHECK_STR(take(), "ITEM | W:31,M:0");           // the CAL result was kept too
+  send("SORT:1");                                 // the chute must really come back from bin 3
+  CHECK(expect("DONE:", 6000) != 0);
+  CHECK_STR(take(), "DONE:1");
+  CHECK(sim::landings.size() == landed + 1 && sim::landings.back() == 1);
+  runMs(600);
+}
+
+static void reset_by_the_servo_after_the_chute_stopped() {
+  put(32);
+  CHECK(expect("W:", 2000) != 0);
+  take();
+  send("SORT:4");
+  while (sim::servoCmd != FLOOR_OPEN_DEG) step(); // the floor starts to open, the 5 V dips
+  runMs(200);
+  CHECK(sim::landings.back() == 4);
+  resetBoard();
+  CHECK(expect("READY", 3000) != 0);
+  CHECK_STR(take(), "READY");                     // saved before the floor opened
+  sortTo(2, 33);
+  CHECK(sim::landings.back() == 2);
+}
+
+static void reset_while_the_chute_turns() {
+  put(34);
+  CHECK(expect("W:", 2000) != 0);
+  take();
+  send("SORT:3");                                 // from bin 2: a 90 degree move, about 1.4 s
+  runMs(700);
+  CHECK(sim::energized);                          // still turning
+  resetBoard();
+  CHECK(expect("ERR:HOME", 3000) != 0);
+  CHECK_STR(take(), "ERR:HOME");                  // not READY: the position is lost
+  send("SORT:3");
+  CHECK(expect("ERR:", 100) != 0);
+  CHECK_STR(take(), "ERR:NO_ITEM");               // nothing gets sorted to a wrong bin
+  sim::motorPos = 0;                              // someone turns the chute to bin 1 by hand
+  sim::motorPhase = 0;
+  sim::item.present = false;                      // and takes the item out
+  runMs(1000);
+  take();
+  send("HOME");
+  CHECK(expect("READY", 3000) != 0);
+  CHECK_STR(take(), "HOMED | READY");
+  sortTo(2, 35);
+  CHECK(sim::landings.back() == 2);
+}
+
+static void turning_the_same_way_many_times() {
+  // 2, 3, 4, 1 again and again: the chute turns forward 5 full turns, passing 0 each time.
+  double worst = 0;
+  for (int turn = 0; turn < 5; turn++) {
+    for (int bin : {2, 3, 4, 1}) {
+      send("MOVE:" + std::to_string(bin));
+      CHECK(expect("MOVED:", 5000) != 0);
+      take();
+      worst = std::max(worst, sim::degreesFrom(bin));
+    }
+  }
+  std::printf("     5 turns the same way: the chute was at most %.3f degrees off a bin\n", worst);
+  CHECK(worst < 0.1);
+  runMs(600);
+}
+
+static void scale_drifts_slowly() {
+  for (int s = 0; s < 60; s++) {                  // +0.15 g per second, 9 g in a minute
+    sim::dust += 0.15f;
+    runMs(1000);
+  }
+  CHECK_STR(take(), "");                          // never an item
+  CHECK_STR(status(), "STATUS:IDLE,G:0,M:0,IR:0");
+  put(25);                                        // items still weigh right
+  CHECK(expect("W:", 2000) != 0);
+  CHECK_STR(take(), "ITEM | W:25,M:0");
+  send("SORT:1");
+  CHECK(expect("DONE:", 6000) != 0);
+  CHECK_STR(take(), "DONE:1");
+  runMs(600);
+}
+
 static void damaged_messages() {
   send(std::string("\x01\x02\xff garbage"));
   send(std::string(100, 'x'));
@@ -557,7 +708,7 @@ static void damaged_messages() {
 
 int main(int argc, char** argv) {
   uint64_t start = argc > 1 ? std::strtoull(argv[1], nullptr, 10) : 0;
-  if (sizeof(unsigned long) != 4 && start > 0xFFFFFFFFull) {
+  if (sizeof(unsigned long) != 4 && start > 0) {   // every start but 0 crosses a micros() wrap
     std::printf("skip: unsigned long is %d bytes here, so micros() would not wrap like on the ESP32\n",
                 (int)sizeof(unsigned long));
     return 0;
@@ -582,6 +733,11 @@ int main(int argc, char** argv) {
       {"tare_with_dirt_on_the_floor", tare_with_dirt_on_the_floor},
       {"move_by_hand_runs_the_mechanism_empty", move_by_hand_runs_the_mechanism_empty},
       {"scale_cable_comes_off", scale_cable_comes_off},
+      {"app_restart_keeps_the_chute_position", app_restart_keeps_the_chute_position},
+      {"reset_by_the_servo_after_the_chute_stopped", reset_by_the_servo_after_the_chute_stopped},
+      {"reset_while_the_chute_turns", reset_while_the_chute_turns},
+      {"turning_the_same_way_many_times", turning_the_same_way_many_times},
+      {"scale_drifts_slowly", scale_drifts_slowly},
       {"damaged_messages", damaged_messages},
   };
   for (const Scenario& s : scenarios) {

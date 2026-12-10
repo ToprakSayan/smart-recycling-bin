@@ -10,7 +10,8 @@
 //   #QUIT                      stop
 //
 // Options: --no-scale (HX711 missing), --item <grams> (an item is already in at power on),
-//          --sort-ms <ms> (how long the mechanism takes, default 600).
+//          --sort-ms <ms> (how long the mechanism takes, default 600),
+//          --chute-lost (the ESP was reset while the chute was turning: HOME is needed).
 //
 // Build: g++ -std=c++17 -I ../smart_bin host_sim.cpp ../smart_bin/bin_controller.cpp -o host_sim
 // tests/test_firmware.py builds it and drives it with the laptop's EspBridge and Cycle.
@@ -43,6 +44,7 @@ public:
   uint32_t itemSince = 0;
   bool stuckNext = false;
   uint32_t sortMs = 600;
+  bool chuteLost = false;
 
   uint32_t now() override {
     return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start_).count();
@@ -59,6 +61,7 @@ public:
   }
   void tareScale() override { offset_ = load(); }
   float calibrate(float knownGrams) override { return 420.0f * (load() - offset_) / knownGrams; }
+  void zeroBy(float grams) override { offset_ += grams; }
 
   void startSort(int bin) override {
     sorting_ = true;
@@ -68,6 +71,8 @@ public:
     std::fprintf(stderr, "sim: mechanism moving to bin %d\n", bin);
   }
   bool sortRunning() override { return sorting_; }
+  bool chuteKnown() override { return !chuteLost; }
+  void homeChute() override { chuteLost = false; }
   void update() override {
     if (sorting_ && now() >= sortEnd_) {
       sorting_ = false;
@@ -130,6 +135,8 @@ int main(int argc, char** argv) {
       hw.itemGrams = (float)std::atof(argv[++i]);
     } else if (std::strcmp(argv[i], "--sort-ms") == 0 && i + 1 < argc) {
       hw.sortMs = (uint32_t)std::atoi(argv[++i]);
+    } else if (std::strcmp(argv[i], "--chute-lost") == 0) {
+      hw.chuteLost = true;
     }
   }
 

@@ -44,8 +44,9 @@
 #endif
 
 // ---------- Scale (HX711 + 1 kg load cell) ----------
-// Find SCALE_FACTOR once: put a known weight in the empty chamber and send CAL:<grams>
-// (for example CAL:100). The ESP answers CAL:<factor>; write that number here.
+// Calibrate once: put a known weight in the chamber and send CAL:<grams> (for example CAL:100).
+// The ESP answers CAL:<factor> and keeps it in its flash memory, through resets and power off.
+// SCALE_FACTOR is only used until the first CAL. Writing the CAL number here too is a good backup.
 #ifndef SCALE_FACTOR
 #define SCALE_FACTOR 420.0f
 #endif
@@ -58,6 +59,14 @@
 #ifndef WEIGH_MAX_MS
 #define WEIGH_MAX_MS 850      // protocol: W: within 1 s after ITEM, so send the best value by then
 #endif
+
+// Zero tracking: while the chamber is empty, if the reading stays within ZERO_TRACK_MAX_G of zero
+// for ZERO_TRACK_SAMPLES samples in a row (and they agree within ZERO_TRACK_SPREAD_G), the scale is
+// zeroed again. Slow drift then never adds up to a false item. A sudden jump of 5 g or more still
+// counts as an item, so check STATUS shows G:0 after the floor has moved a few times.
+#define ZERO_TRACK_MAX_G 3.0f
+#define ZERO_TRACK_SPREAD_G 1.0f
+#define ZERO_TRACK_SAMPLES 10     // one second
 
 // The IR can miss a flat item lying on the floor, so the weight also counts:
 #define WEIGHT_TRIGGER_G 5.0f     // this much weight in 3 samples in a row = an item is in the chamber
@@ -80,17 +89,26 @@
 // This follows the design in mechanical/README.md. If the conveyor works differently,
 // only esp32_hardware.cpp (the "Mechanism" part) and these values need to change.
 //
-// The chute must point at bin 1 when the ESP is switched on: there is no home sensor.
-#define CHUTE_STEPS_PER_REV 4096   // 28BYJ-48 in half-step mode
+// There is no home sensor. The ESP keeps the chute position in its flash memory, so it survives
+// a reset (the laptop app resets the ESP when it opens the port) and power off. The first time,
+// or after turning the chute by hand, turn it to bin 1 and send HOME. If the ESP was reset while
+// the chute was turning, it sends ERR:HOME instead of READY until it gets HOME.
+//
+// Half-steps in one turn of the chute. It need not be a whole number. Most 28BYJ-48 have a
+// 63.68:1 gearbox: 4075.77. Some are exactly 64:1: 4096. If bin 1 creeps away when the chute keeps
+// turning the same way, this is wrong for your motor: README bench step 7 "Steps per turn" shows how to measure it.
+#ifndef CHUTE_STEPS_PER_REV
+#define CHUTE_STEPS_PER_REV 4075.77
+#endif
 #define CHUTE_MAX_SPEED 900.0f     // steps per second; raise it if the motor keeps up, lower it if it skips
 #define CHUTE_ACCELERATION 3000.0f // steps per second squared
-// Chute position for bins 1 to 4, in steps from the start position (bin 1).
-#define CHUTE_BIN1_STEPS 0
-#define CHUTE_BIN2_STEPS 1024      // 90 degrees
-#define CHUTE_BIN3_STEPS 2048      // 180 degrees
-#define CHUTE_BIN4_STEPS 3072      // 270 degrees
+// Where bins 1 to 4 are, in degrees from bin 1. Decimals are fine (for example 91.5).
+#define CHUTE_BIN1_DEG 0.0
+#define CHUTE_BIN2_DEG 90.0
+#define CHUTE_BIN3_DEG 180.0
+#define CHUTE_BIN4_DEG 270.0
 #define CHUTE_SETTLE_MS 30         // coils stay on after the last step so the rotor gets there
-#define CHUTE_SHORTEST_PATH true   // turn whichever way is shorter (false: never pass through 360/0)
+#define CHUTE_SHORTEST_PATH true   // turn whichever way is shorter (false: never pass 0, but 270 degree moves take 4.6 s)
 
 #define FLOOR_CLOSED_DEG 0         // servo angle that holds the item in the chamber
 #define FLOOR_OPEN_DEG 70          // servo angle that tips the item into the chute
@@ -105,4 +123,4 @@
 #define CHECK_EMPTY_AFTER_SORT true
 
 // ---------- Startup ----------
-#define SCALE_RETRY_MS 2000   // while the HX711 does not answer, send ERR:SCALE this often
+#define SCALE_RETRY_MS 2000   // while the HX711 does not answer (or the chute is lost), repeat the error this often

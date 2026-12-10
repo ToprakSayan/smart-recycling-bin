@@ -1,6 +1,7 @@
 // The bin's state machine: follows docs/protocol.md section 1.
 //
 //   STARTING --scale OK, chamber empty--> IDLE (sends READY)
+//            (ERR:SCALE while the HX711 doesn't answer, ERR:HOME while the chute position is lost)
 //   IDLE     --item seen-->               WEIGHING (sends ITEM)
 //   WEIGHING --weight settled-->          WAITING (sends W:<g>,M:<0|1>)
 //   WAITING  --SORT:<bin>-->              SORTING
@@ -38,6 +39,7 @@ private:
   void setState(State s);
   void updateItemSensor();
   void readScale();
+  void trackZero(float g);
   void clearWeight();
   void startWeighing();
   void finishWeighing();
@@ -64,6 +66,8 @@ private:
   bool weightPresent_ = false;
   int heavyInRow_ = 0;
   int lightInRow_ = 0;
+  int zeroCount_ = 0;                 // zero tracking window
+  float zeroMin_ = 0, zeroMax_ = 0, zeroSum_ = 0;
 
   // metal sensor, sampled while weighing
   uint32_t lastMetalSample_ = 0;
