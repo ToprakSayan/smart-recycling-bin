@@ -697,6 +697,27 @@ static void scale_drifts_slowly() {
   runMs(600);
 }
 
+// TARE and CAL wait for scale samples. With the cable off they must give up, not wait forever:
+// the ESP has to keep answering the laptop, and the old zero and factor are kept.
+static void tare_and_cal_with_the_scale_cable_off() {
+  sim::scalePlugged = false;
+  send("TARE");
+  send("CAL:100");
+  send("PING");
+  CHECK(expect("PONG", 3000) != 0);
+  CHECK_STR(take(), "ERR:CAL | PONG");
+  sim::scalePlugged = true;
+  runMs(500);
+  CHECK_STR(status(), "STATUS:IDLE,G:0,M:0,IR:0");
+  put(20);
+  CHECK(expect("W:", 2000) != 0);
+  CHECK_STR(take(), "ITEM | W:20,M:0");
+  send("SORT:1");
+  CHECK(expect("DONE:", 6000) != 0);
+  CHECK_STR(take(), "DONE:1");
+  runMs(600);
+}
+
 static void damaged_messages() {
   send(std::string("\x01\x02\xff garbage"));
   send(std::string(100, 'x'));
@@ -738,6 +759,7 @@ int main(int argc, char** argv) {
       {"reset_while_the_chute_turns", reset_while_the_chute_turns},
       {"turning_the_same_way_many_times", turning_the_same_way_many_times},
       {"scale_drifts_slowly", scale_drifts_slowly},
+      {"tare_and_cal_with_the_scale_cable_off", tare_and_cal_with_the_scale_cable_off},
       {"damaged_messages", damaged_messages},
   };
   for (const Scenario& s : scenarios) {

@@ -61,16 +61,34 @@ bool Esp32Hardware::scaleConnected() { return scale.wait_ready_timeout(1000); }
 
 bool Esp32Hardware::scaleReady() { return scale.is_ready(); }
 
-float Esp32Hardware::readGrams() { return scale.get_units(1); }
+float Esp32Hardware::readGrams() { return scale.get_units(1); }   // only called when scaleReady()
 
-void Esp32Hardware::tareScale() { scale.tare(TARE_SAMPLES); }
+// Average of several raw samples, false if the HX711 stops answering. The library's own tare()
+// and get_value() wait forever for a sample: with the scale cable off, TARE or CAL would freeze
+// the ESP and it would never answer the laptop again.
+static bool readRawAverage(int times, double& average) {
+  long sum = 0;
+  for (int i = 0; i < times; i++) {
+    if (!scale.wait_ready_timeout(SCALE_SAMPLE_TIMEOUT_MS)) return false;
+    sum += scale.read();
+  }
+  average = (double)sum / times;
+  return true;
+}
+
+void Esp32Hardware::tareScale() {
+  double raw;
+  if (readRawAverage(TARE_SAMPLES, raw)) scale.set_offset(lround(raw));   // else keep the old zero
+}
 
 void Esp32Hardware::zeroBy(float grams) {
   scale.set_offset(scale.get_offset() + lround((double)grams * (double)factor_));
 }
 
 float Esp32Hardware::calibrate(float knownGrams) {
-  double raw = scale.get_value(TARE_SAMPLES);   // reading minus the tare offset
+  double average;
+  if (!readRawAverage(TARE_SAMPLES, average)) return 0;   // scale not answering: keep the old factor
+  double raw = average - (double)scale.get_offset();      // reading minus the tare offset
   double factor = raw / (double)knownGrams;     // negative if the load cell wires are swapped
   if (fabs(factor) < 1.0) return 0;             // almost nothing on the scale: keep the old factor
   factor_ = (float)factor;

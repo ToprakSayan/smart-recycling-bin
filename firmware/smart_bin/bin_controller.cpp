@@ -362,7 +362,8 @@ void BinController::handleLine(const char* line) {
     float known = (float)atof(arg);
     if (known <= 0) {
       hw_.sendLine("ERR:CAL");
-    } else if (state_ == STARTING || state_ == SORTING || state_ == MOVING) {
+    } else if (state_ == STARTING || state_ == WEIGHING || state_ == SORTING || state_ == MOVING) {
+      // WEIGHING too: calibrating blocks about 1 s, so W: would come later than the protocol allows
       hw_.sendLine("ERR:BUSY");
     } else {
       float factor = hw_.calibrate(known);
