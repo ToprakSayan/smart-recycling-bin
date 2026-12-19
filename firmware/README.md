@@ -71,7 +71,7 @@ Serial Monitor at 115200 baud, line ending "Newline". Type the commands in the i
 7. **Steps per turn.** Put a mark on the chute and on bin 1. Type `MOVE:2`, `MOVE:3`, `MOVE:4`, `MOVE:1` ten times: the chute makes 10 full turns the same way and should stop exactly at bin 1. Most 28BYJ-48 motors need 4075.77 half-steps per turn (`CHUTE_STEPS_PER_REV`), some need 4096, and the difference is about 18° after 10 turns. If the chute ends D degrees past bin 1 (further in the direction it was turning), set `CHUTE_STEPS_PER_REV` to old / (1 + D / 3600); if it ends D degrees short, to old / (1 - D / 3600). Going back and forth (`MOVE:4`, `MOVE:1`) does not show this error, because there it cancels out.
 8. **Zero.** After the moves, chamber empty, type `STATUS`: `G` should be 0. The ESP takes out slow drift of the scale by itself (up to 3 g, when the chamber is empty and the reading is steady for 1 s). If `G` stays away from 0, check that nothing touches the load cell or the chamber.
 9. **Whole cycle by hand.** Drop an item: `ITEM`, then `W:<grams>,M:<0|1>`. Type `SORT:2`: the item goes to bin 2 and you get `DONE:2`.
-10. **With the laptop.** Close the Serial Monitor (only one program can use the port), then from the repository root: `python -m app.esp_console --port COM5` to watch the messages, and `python -m app.server --port COM5` for the whole system.
+10. **With the laptop.** Close the Serial Monitor (only one program can use the port), then from the repository root: `python -m app.esp_console --port COM5` to watch the messages, and `python -m app.server --port COM5` for the whole system. Both restart the ESP when they connect, the same way the upload does, because the ESP says `READY` only when it starts (just opening the port doesn't restart it reliably). To watch the ESP without restarting it, add `--no-reset` to `esp_console`.
 
 ## How it works
 
@@ -98,7 +98,7 @@ SORTING  --mechanism finished-->       IDLE      sends DONE:<bin>, or ERR:STUCK 
 
 ## Chute position
 
-There is no home sensor, so the ESP has to remember where the chute is. It saves the position in its flash memory after every move, before the floor opens, and keeps it through resets and power cuts. This matters because opening the USB port (the laptop app does it at every start) usually resets the ESP, and a moving servo can reset it too.
+There is no home sensor, so the ESP has to remember where the chute is. It saves the position in its flash memory after every move, before the floor opens, and keeps it through resets and power cuts. This matters because the laptop app restarts the ESP at every start (step 10), and a moving servo can reset it too.
 
 If the ESP is reset while the chute is turning, it can't know where the chute stopped. Then it sends `ERR:HOME` every 2 s instead of `READY`, and the laptop app stops with `EspError: HOME`. To fix it:
 

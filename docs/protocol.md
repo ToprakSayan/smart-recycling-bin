@@ -9,6 +9,7 @@ This file is the contract between the parts. As long as everyone follows it, eac
 - 115200 baud, 8N1
 - Plain text, one message per line, every line ends with `\n`
 - Command in upper case, arguments after `:`, separated by `,`
+- The ESP sends `READY` only once, when it starts. So the laptop restarts the ESP when it opens the port (on ESP32 boards RTS drives the EN pin, as for an upload) and then waits for `READY`.
 
 ### ESP → laptop
 

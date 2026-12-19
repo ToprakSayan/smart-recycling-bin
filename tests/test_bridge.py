@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 from app.esp_bridge import EspBridge, EspError, Reading, parse_reading
 from app.fake_esp import FakeEsp
@@ -69,6 +70,47 @@ class RealSerialTransport(unittest.TestCase):
         transport = SerialTransport("loop://")      # pyserial's port that sends every line back
         transport.write_line("PING")
         self.assertEqual(transport.read_line(), "PING")
+
+    def test_opening_restarts_the_esp(self):
+        # The ESP32 says READY only when it starts, so the app restarts it on opening.
+        # The order matters: RTS drives EN (reset), DTR drives GPIO 0 (download mode).
+        port = RecordingPort()
+        with mock.patch("serial.serial_for_url", return_value=port), mock.patch("time.sleep"):
+            from app.esp_bridge import SerialTransport
+
+            SerialTransport("COM5")
+        self.assertEqual(port.log, [
+            "dtr=False", "rts=False", "open",      # opening alone changes nothing
+            "dtr=False", "rts=True",               # EN low, GPIO 0 high: the ESP stops
+            "flush",                               # lines from before the restart are gone
+            "rts=False",                           # EN high: it runs our program again
+        ])
+
+    def test_no_reset_keeps_the_esp_running(self):
+        port = RecordingPort()
+        with mock.patch("serial.serial_for_url", return_value=port):
+            from app.esp_bridge import SerialTransport
+
+            SerialTransport("COM5", reset=False)
+        self.assertEqual(port.log, ["dtr=False", "rts=False", "open"])
+
+
+class RecordingPort:
+    """Stands in for a pyserial port and writes down what is done to it."""
+
+    def __init__(self):
+        self.log = []
+
+    def __setattr__(self, name, value):
+        if name in ("dtr", "rts"):
+            self.log.append(f"{name}={value}")
+        object.__setattr__(self, name, value)
+
+    def open(self):
+        self.log.append("open")
+
+    def reset_input_buffer(self):
+        self.log.append("flush")
 
 
 if __name__ == "__main__":

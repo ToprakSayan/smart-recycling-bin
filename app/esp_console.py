@@ -1,7 +1,7 @@
 """Talk to the ESP32 by hand: see its messages and send protocol commands.
 
     python -m app.esp_console              # finds the ESP32 port by itself
-    python -m app.esp_console --port COM5
+    python -m app.esp_console --port COM5  # restarts the ESP32 (add --no-reset to keep it running)
     python -m app.esp_console --fake       # no hardware, the fake ESP32
 
 Type a command from docs/protocol.md (SORT:2, TARE, HOLD, PING) and press Enter.
@@ -70,6 +70,8 @@ def main(argv=None) -> int:
     parser.add_argument("--port", help="serial port, for example COM5")
     parser.add_argument("--baud", type=int, default=BAUD)
     parser.add_argument("--fake", action="store_true", help="use the fake ESP32, no hardware")
+    parser.add_argument("--no-reset", action="store_true",
+                        help="don't restart the ESP32 when connecting, to watch what it is doing now")
     args = parser.parse_args(argv)
 
     if args.fake:
@@ -88,8 +90,9 @@ def main(argv=None) -> int:
             if port is None:
                 print("Couldn't tell which one is the ESP32. Run again with --port, for example --port COM5")
                 return 1
-        transport = SerialTransport(port, args.baud)
-        print(f"Connected to {port} at {args.baud} baud. Type PING to check the link.")
+        transport = SerialTransport(port, args.baud, reset=not args.no_reset)
+        restarted = "" if args.no_reset else " The ESP32 restarts now: wait for READY (ERR:SCALE without the scale)."
+        print(f"Connected to {port} at {args.baud} baud.{restarted} Type PING to check the link.")
 
     console = Console(transport, fake)
     stop = threading.Event()

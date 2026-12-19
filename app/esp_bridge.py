@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass
 
 BAUD = 115200
+RESET_PULSE_S = 0.1  # how long the ESP32's EN (reset) pin is held low
 
 
 class EspError(Exception):
@@ -34,12 +35,34 @@ class SerialTransport:
 
     port is a port name such as "COM5" or "/dev/ttyUSB0", or a pyserial URL:
     "loop://" sends every line straight back, which is handy for testing.
+
+    It restarts the ESP32 when it opens the port, like the upload tool does. The ESP32
+    says READY only once, when it starts, and just opening the port doesn't restart it
+    (tried on Windows with a CP2102 board: 1 restart in 7 opens). Without the restart
+    the app would wait for a READY that was sent when the board was plugged in.
+    reset=False keeps the ESP32 running, to watch what it is doing now.
     """
 
-    def __init__(self, port: str, baud: int = BAUD):
+    def __init__(self, port: str, baud: int = BAUD, reset: bool = True):
         import serial  # only needed with real hardware
 
-        self._serial = serial.serial_for_url(port, baud, timeout=0.1)
+        self._serial = serial.serial_for_url(port, baud, timeout=0.1, do_not_open=True)
+        # On ESP32 boards RTS drives EN (reset) and DTR drives GPIO 0. Both off before
+        # opening, so that opening the port neither restarts the board by chance nor
+        # starts it in its download mode (GPIO 0 low while EN goes high).
+        self._serial.dtr = False
+        self._serial.rts = False
+        self._serial.open()
+        if reset:
+            self.reset()
+
+    def reset(self) -> None:
+        """Restart the ESP32 and throw away every line it sent before."""
+        self._serial.dtr = False           # GPIO 0 high: run our program, not the download mode
+        self._serial.rts = True            # EN low: the ESP32 stops
+        time.sleep(RESET_PULSE_S)
+        self._serial.reset_input_buffer()  # old lines, e.g. an ERR from before the restart
+        self._serial.rts = False           # EN high: it starts again and says READY
 
     def write_line(self, line: str) -> None:
         self._serial.write((line + "\n").encode("ascii"))
