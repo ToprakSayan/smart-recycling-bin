@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-from src.model import create_model, CLASSES, get_inference_transforms
+from src.model import create_model, CLASSES, get_inference_transforms, load_checkpoint
 from src.evaluate import calculate_metrics, format_markdown_report
 
 
@@ -24,16 +24,17 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
 def evaluate_trained_model(
     model_path: str = os.path.join(PROJECT_ROOT, "models", "smart_bin_classifier.pth"),
-    test_dir: str = os.path.join(PROJECT_ROOT, "data", "processed", "classification_crops", "test"),
+    test_dir: str = os.path.join(PROJECT_ROOT, "data", "processed", "v2_dataset", "test"),
     output_dir: str = os.path.join(PROJECT_ROOT, "models")
 ):
     device = torch.device("cpu")
-    model = create_model(num_classes=len(CLASSES), pretrained=False)
-    model.load_state_dict(torch.load(model_path, map_location=device, weights_only=True))
+    arch, img_size, state_dict = load_checkpoint(model_path, device)
+    model = create_model(num_classes=len(CLASSES), pretrained=False, arch=arch)
+    model.load_state_dict(state_dict)
     model.to(device)
     model.eval()
 
-    val_tf = get_inference_transforms()
+    val_tf = get_inference_transforms(img_size)
     test_dataset = datasets.ImageFolder(test_dir, transform=val_tf)
 
     dataset_idx_to_canonical = {}
@@ -82,7 +83,7 @@ def evaluate_trained_model(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Evaluate the trained recycling classifier.")
     parser.add_argument("--model", default=os.path.join(PROJECT_ROOT, "models", "smart_bin_classifier.pth"))
-    parser.add_argument("--test_dir", default=os.path.join(PROJECT_ROOT, "data", "processed", "classification_crops", "test"))
+    parser.add_argument("--test_dir", default=os.path.join(PROJECT_ROOT, "data", "processed", "v2_dataset", "test"))
     parser.add_argument("--output_dir", default=os.path.join(PROJECT_ROOT, "models"))
     args = parser.parse_args()
     evaluate_trained_model(args.model, args.test_dir, args.output_dir)
