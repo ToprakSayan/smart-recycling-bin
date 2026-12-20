@@ -1,96 +1,96 @@
 {
   "kpi_status": {
     "classification_accuracy": {
-      "achieved": 74.22,
+      "achieved": 96.41,
       "target": ">= 90.0%",
-      "passed": false
+      "passed": true
     },
     "sorting_response_time_ms": {
-      "achieved_avg": 12.84,
-      "achieved_p95": 16.05,
+      "achieved_avg": 50.58,
+      "achieved_p95": 56.45,
       "target": "<= 2000 ms",
       "passed": true
     },
     "waste_separation_rate": {
-      "achieved": 72.07,
+      "achieved": 96.66,
       "target": ">= 80.0%",
-      "passed": false
+      "passed": true
     }
   },
-  "overall_accuracy_pct": 74.22,
-  "total_test_samples": 1804,
+  "overall_accuracy_pct": 96.41,
+  "total_test_samples": 2091,
   "per_class": {
     "PAPER": {
       "label_tr": "Ka\u011f\u0131t",
-      "support": 371,
-      "precision": 84.27,
-      "recall": 76.55,
-      "f1_score": 80.23
+      "support": 431,
+      "precision": 96.33,
+      "recall": 97.45,
+      "f1_score": 96.89
     },
     "PLASTIC": {
       "label_tr": "Plastik",
-      "support": 579,
-      "precision": 74.44,
-      "recall": 62.87,
-      "f1_score": 68.16
+      "support": 266,
+      "precision": 91.37,
+      "recall": 95.49,
+      "f1_score": 93.38
     },
     "GLASS": {
       "label_tr": "Cam",
-      "support": 162,
-      "precision": 76.3,
-      "recall": 81.48,
-      "f1_score": 78.81
+      "support": 359,
+      "precision": 97.77,
+      "recall": 97.49,
+      "f1_score": 97.63
     },
     "METAL": {
       "label_tr": "Metal",
-      "support": 252,
-      "precision": 62.65,
-      "recall": 80.56,
-      "f1_score": 70.49
+      "support": 231,
+      "precision": 92.83,
+      "recall": 95.24,
+      "f1_score": 94.02
     },
     "OTHER": {
       "label_tr": "Di\u011fer",
-      "support": 440,
-      "precision": 74.01,
-      "recall": 80.91,
-      "f1_score": 77.31
+      "support": 804,
+      "precision": 98.72,
+      "recall": 96.02,
+      "f1_score": 97.35
     }
   },
   "confusion_matrix": [
     [
-      284,
-      42,
+      420,
       3,
-      21,
-      21
-    ],
-    [
-      38,
-      364,
-      28,
-      65,
-      84
+      0,
+      1,
+      7
     ],
     [
       3,
-      16,
-      132,
-      7,
-      4
-    ],
-    [
-      3,
-      26,
+      254,
       4,
-      203,
-      16
+      4,
+      1
     ],
     [
-      9,
-      41,
-      6,
-      28,
-      356
+      0,
+      3,
+      350,
+      5,
+      1
+    ],
+    [
+      1,
+      8,
+      1,
+      220,
+      1
+    ],
+    [
+      12,
+      10,
+      3,
+      7,
+      772
     ]
   ],
   "classes": [
@@ -99,5 +99,121 @@
     "GLASS",
     "METAL",
     "OTHER"
-  ]
-}
+  ],
+  "model": {
+    "arch": "convnext_tiny",
+    "img_size": 224,
+    "best_epoch": 12,
+    "best_val_acc": 97.23,
+    "train_size": 9741,
+    "val_size": 2091,
+    "test_size": 2091,
+    "history": [
+      {
+        "epoch": 1,
+        "loss": 0.9947242364287376,
+        "train_acc": 71.79276315789474,
+        "val_acc": 89.47871831659494
+      },
+      {
+        "epoch": 2,
+        "loss": 0.7260623188003114,
+        "train_acc": 87.51027960526316,
+        "val_acc": 93.68723098995696
+      },
+      {
+        "epoch": 3,
+        "loss": 0.6619888858771638,
+        "train_acc": 90.53248355263158,
+        "val_acc": 92.58727881396462
+      },
+      {
+        "epoch": 4,
+        "loss": 0.6361921206116676,
+        "train_acc": 91.95106907894737,
+        "val_acc": 93.63940698230512
+      },
+      {
+        "epoch": 5,
+        "loss": 0.6088958189479614,
+        "train_acc": 92.78371710526316,
+        "val_acc": 92.44380679100908
+      },
+      {
+        "epoch": 6,
+        "loss": 0.575331587540476,
+        "train_acc": 94.30509868421052,
+        "val_acc": 95.74366331898614
+      },
+      {
+        "epoch": 7,
+        "loss": 0.5613258237901487,
+        "train_acc": 94.9732730263158,
+        "val_acc": 95.40889526542324
+      },
+      {
+        "epoch": 8,
+        "loss": 0.5443697197264746,
+        "train_acc": 95.6517269736842,
+        "val_acc": 96.22190339550454
+      },
+      {
+        "epoch": 9,
+        "loss": 0.5237817805456487,
+        "train_acc": 96.7310855263158,
+        "val_acc": 96.55667144906744
+      },
+      {
+        "epoch": 10,
+        "loss": 0.5076556101833519,
+        "train_acc": 97.58429276315789,
+        "val_acc": 96.5088474414156
+      },
+      {
+        "epoch": 11,
+        "loss": 0.49326658493986253,
+        "train_acc": 98.21134868421052,
+        "val_acc": 96.79579148732664
+      },
+      {
+        "epoch": 12,
+        "loss": 0.483112423043502,
+        "train_acc": 98.69449013157895,
+        "val_acc": 97.2262075561932
+      },
+      {
+        "epoch": 13,
+        "loss": 0.48255509520439727,
+        "train_acc": 98.69449013157895,
+        "val_acc": 97.17838354854136
+      },
+      {
+        "epoch": 14,
+        "loss": 0.4786764834272234,
+        "train_acc": 98.84868421052632,
+        "val_acc": 97.17838354854136
+      },
+      {
+        "epoch": 15,
+        "loss": 0.479041079549413,
+        "train_acc": 98.9720394736842,
+        "val_acc": 97.17838354854136
+      }
+    ],
+    "latency_note": "single image, CPU, model forward only"
+  },
+  "per_source_accuracy": {
+    "garbage12": {
+      "accuracy": 97.42,
+      "support": 1006
+    },
+    "realwaste": {
+      "accuracy": 96.2,
+      "support": 710
+    },
+    "trashnet": {
+      "accuracy": 94.13,
+      "support": 375
+    }
+  }
+}

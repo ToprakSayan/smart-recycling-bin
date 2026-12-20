@@ -1,0 +1,51 @@
+{
+ "accuracy_pct": 96.41,
+ "test_images": 2091,
+ "latency_ms_avg": 54.3,
+ "latency_ms_p95": 65.0,
+ "confusion_matrix": [
+  [
+   420,
+   3,
+   0,
+   1,
+   7
+  ],
+  [
+   3,
+   254,
+   4,
+   4,
+   1
+  ],
+  [
+   0,
+   3,
+   350,
+   5,
+   1
+  ],
+  [
+   1,
+   8,
+   1,
+   220,
+   1
+  ],
+  [
+   12,
+   10,
+   3,
+   7,
+   772
+  ]
+ ],
+ "classes": [
+  "PAPER",
+  "PLASTIC",
+  "GLASS",
+  "METAL",
+  "OTHER"
+ ],
+ "note": "float16 deploy weights, WasteClassifier on CPU, full predict() incl. image loading"
+}

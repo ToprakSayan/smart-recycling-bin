@@ -2,8 +2,8 @@
 Waste Classification Neural Network Architecture for Smart Recycling Bin
 Istanbul Okan University - Engineering Design Project (P02)
 
-Uses a MobileNetV3-based transfer learning architecture optimized for embedded / edge inference:
-- Extremely low latency (< 30ms per frame on CPU)
+Transfer-learning classifier. v2 uses ConvNeXt-Tiny (accuracy); v1 used MobileNetV3-Small (speed).
+Both checkpoint formats load through WasteClassifier.
 - Classifies items into the 4 target bins (PAPER, PLASTIC, GLASS, METAL) + OTHER
 - Computes softmax probabilities, class predictions, and response times
 """
@@ -35,11 +35,11 @@ BIN_COLORS = {
 }
 
 
-def get_inference_transforms():
-    """Standard ImageNet evaluation transforms for MobileNetV3."""
+def get_inference_transforms(img_size: int = 224):
+    """Standard ImageNet evaluation transforms (resize to 256/224 of the crop, center crop)."""
     return transforms.Compose([
-        transforms.Resize(256),
-        transforms.CenterCrop(224),
+        transforms.Resize(round(img_size * 256 / 224)),
+        transforms.CenterCrop(img_size),
         transforms.ToTensor(),
         transforms.Normalize(
             mean=[0.485, 0.456, 0.406],
@@ -63,10 +63,23 @@ def get_training_transforms():
     ])
 
 
-def create_model(num_classes: int = len(CLASSES), pretrained: bool = True) -> nn.Module:
+def create_model(num_classes: int = len(CLASSES), pretrained: bool = True,
+                 arch: str = "mobilenet_v3_small") -> nn.Module:
     """
-    Initializes a lightweight MobileNetV3 model with custom classification head.
+    Builds the classifier network with a head for the 5 recycling classes.
+
+    arch="convnext_tiny": v2 model (higher accuracy, ~28M parameters).
+    arch="mobilenet_v3_small": original lightweight v1 model.
     """
+    if arch == "convnext_tiny":
+        weights = models.ConvNeXt_Tiny_Weights.DEFAULT if pretrained else None
+        model = models.convnext_tiny(weights=weights)
+        in_features = model.classifier[2].in_features
+        model.classifier[2] = nn.Linear(in_features, num_classes)
+        return model
+
+    if arch != "mobilenet_v3_small":
+        raise ValueError(f"Unknown architecture: {arch}")
     weights = models.MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
     model = models.mobilenet_v3_small(weights=weights)
 
@@ -81,6 +94,19 @@ def create_model(num_classes: int = len(CLASSES), pretrained: bool = True) -> nn
     return model
 
 
+def load_checkpoint(path: str, device="cpu"):
+    """
+    Returns (arch, img_size, state_dict). Supports the v2 format
+    {"arch", "img_size", "state_dict", ...} and the v1 format (a bare MobileNetV3 state_dict).
+    """
+    ckpt = torch.load(path, map_location=device, weights_only=True)
+    if isinstance(ckpt, dict) and "state_dict" in ckpt and "arch" in ckpt:
+        # Deploy checkpoints may be stored in float16 to keep the file small.
+        state_dict = {k: v.float() if v.is_floating_point() else v for k, v in ckpt["state_dict"].items()}
+        return ckpt["arch"], int(ckpt.get("img_size", 224)), state_dict
+    return "mobilenet_v3_small", 224, ckpt
+
+
 class WasteClassifier:
     """
     Inference and prediction wrapper for the Smart Recycling Bin.
@@ -92,19 +118,23 @@ class WasteClassifier:
             if model_path is not None and os.path.isfile(model_path)
             else None
         )
+        arch, img_size, state_dict = "mobilenet_v3_small", 224, None
+        if checkpoint_path is not None:
+            arch, img_size, state_dict = load_checkpoint(checkpoint_path, self.device)
+        self.arch = arch
         self.model = create_model(
             num_classes=len(CLASSES),
-            pretrained=checkpoint_path is None
+            pretrained=checkpoint_path is None,
+            arch=arch
         )
 
-        if checkpoint_path is not None:
-            state_dict = torch.load(checkpoint_path, map_location=self.device, weights_only=True)
+        if state_dict is not None:
             self.model.load_state_dict(state_dict)
-            print(f"Loaded trained weights from: {checkpoint_path}")
+            print(f"Loaded trained weights ({arch}) from: {checkpoint_path}")
 
         self.model.to(self.device)
         self.model.eval()
-        self.transform = get_inference_transforms()
+        self.transform = get_inference_transforms(img_size)
 
     @torch.no_grad()
     def predict(self, image_input) -> Dict:
