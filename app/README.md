@@ -13,7 +13,7 @@ Batuhan's web demo is the starting point for the server and the classifier.
 | `server.py` | Web server, API and WebSocket, serves the `web/` pages | Abdelrahman Elkattan |
 | `camera.py` | Takes a photo with the USB camera (OpenCV) | Abdelrahman Elkattan |
 | `classifier.py` | Loads the model from `ai/`, returns class and confidence | Abdelrahman Elkattan, Batuhan |
-| `db.py` | Planned SQLite history; the current server keeps item summaries in memory | Abdelrahman Elkattan |
+| `db.py` | SQLite history (`app/recycling.db`, ignored by git) and summary statistics | Abdelrahman Elkattan |
 | `esp_bridge.py` | Serial connection to the ESP, reads and sends protocol messages | Toprak |
 | `decision.py` | Sensor fusion rules: model + weight + metal → bin | Toprak |
 | `fake_esp.py` | Pretends to be the ESP, so the app runs without hardware | Toprak |
@@ -22,7 +22,7 @@ Batuhan's web demo is the starting point for the server and the classifier.
 | `kpi_log.py` | Test log for Week 8 and the KPI report (accuracy, time) | Toprak |
 | `demo_cycle.py` | Runs sample items through the whole cycle without hardware | Toprak |
 
-The sorting cycle, server, camera adapter, and classifier integration are implemented and covered by tests. Persistent item history is still planned.
+The sorting cycle, server, camera adapter, classifier integration, SQLite history, and photo saving (`app/captures/`, served at `/photos/<filename>`) are implemented and covered by tests.
 
 `app.server` now wires these modules together. It creates one `Cycle`, forwards cycle events over WebSocket, serves the screen and answer/stats APIs, and runs the cycle in a background thread.
 
