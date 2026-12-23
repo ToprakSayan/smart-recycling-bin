@@ -6,6 +6,7 @@ import argparse
 import json
 import logging
 import queue
+import sqlite3
 import threading
 import time
 import uuid
@@ -207,25 +208,28 @@ def create_app(
             return jsonify({"error": "The ESP32 did not confirm sorting; retry the answer"}), 502
 
         db_conn = app.config["DB"]
-        with app.config["ITEMS_LOCK"]:
-            db_id = app.config["PENDING_DB_IDS"].pop(item_id, None)
-            if db_id is not None:
-                db_conn.update_final(db_id, cls, bin_no, "user", action="sort")
-            else:
-                prediction = pending_snapshot.get("prediction") or {}
-                reading = pending_snapshot.get("reading")
-                db_id = db_conn.add_item(
-                    photo=None,
-                    predicted_class=prediction.get("class"),
-                    confidence=prediction.get("confidence", 0.0),
-                    weight_g=reading.weight_g if reading else None,
-                    metal=reading.metal if reading else None,
-                    action="sort",
-                    final_class=cls,
-                    bin_no=bin_no,
-                    reason="user",
-                )
-                app.config["ANSWERED_EARLY_DB_IDS"][item_id] = db_id
+        try:
+            with app.config["ITEMS_LOCK"]:
+                db_id = app.config["PENDING_DB_IDS"].pop(item_id, None)
+                if db_id is not None:
+                    db_conn.update_final(db_id, cls, bin_no, "user", action="sort")
+                else:
+                    prediction = pending_snapshot.get("prediction") or {}
+                    reading = pending_snapshot.get("reading")
+                    db_id = db_conn.add_item(
+                        photo=None,
+                        predicted_class=prediction.get("class"),
+                        confidence=prediction.get("confidence", 0.0),
+                        weight_g=reading.weight_g if reading else None,
+                        metal=reading.metal if reading else None,
+                        action="sort",
+                        final_class=cls,
+                        bin_no=bin_no,
+                        reason="user",
+                    )
+                    app.config["ANSWERED_EARLY_DB_IDS"][item_id] = db_id
+        except sqlite3.Error:   # the item is already in its bin, so the screen must not show an error
+            logger.exception("Could not save the answer for item %s: %s, bin %s", item_id, cls, bin_no)
         return jsonify({"success": True, "class": cls, "bin": bin_no})
 
     @app.post("/api/demo-item")
@@ -333,7 +337,10 @@ def run_cycle_worker(app: Flask, stop: threading.Event) -> None:
             )
             stop.wait(0.5)
             continue
-        record_result(app, result)
+        try:
+            record_result(app, result)
+        except Exception:   # a locked database or a full disk must not stop the bin
+            logger.exception("Could not save item %s", result.get("id"))
 
 
 def main(argv=None) -> None:

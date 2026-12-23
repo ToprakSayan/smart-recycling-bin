@@ -66,7 +66,11 @@ def _row_to_dict(row: sqlite3.Row) -> dict:
 
 
 class Database:
-    """Thread-safe SQLite store for processed items and summary statistics."""
+    """Thread-safe SQLite store for processed items and summary statistics.
+
+    Writes use "with self._conn": it commits, or rolls back if the write fails. Without the
+    rollback, one "database is locked" error could make every later write fail too.
+    """
 
     def __init__(self, path: str | os.PathLike = DB_PATH):
         path_str = str(path)
@@ -99,7 +103,7 @@ class Database:
         conf_val = 0.0 if confidence is None else float(confidence)
         timings_json = json.dumps(timings_ms or {})
         corrected = _is_user_correction(predicted_class, final_class, reason)
-        with self._lock:
+        with self._lock, self._conn:
             cur = self._conn.execute(
                 "INSERT INTO items ("
                 "photo, predicted_class, confidence, weight_g, metal, "
@@ -120,7 +124,6 @@ class Database:
                     corrected,
                 ),
             )
-            self._conn.commit()
             return int(cur.lastrowid)
 
     def update_final(
@@ -131,7 +134,7 @@ class Database:
         reason: str | None,
         action: str = "sort",
     ) -> bool:
-        with self._lock:
+        with self._lock, self._conn:
             row = self._conn.execute(
                 "SELECT predicted_class FROM items WHERE id = ?", (item_id,)
             ).fetchone()
@@ -143,7 +146,6 @@ class Database:
                 "WHERE id = ?",
                 (action, final_class, bin_no, reason, corrected, item_id),
             )
-            self._conn.commit()
             return True
 
     def update_capture(
@@ -153,7 +155,7 @@ class Database:
         timings_ms: dict | None = None,
     ) -> bool:
         """Attach photo and timing metadata without overwriting a finalized decision."""
-        with self._lock:
+        with self._lock, self._conn:
             row = self._conn.execute("SELECT id FROM items WHERE id = ?", (item_id,)).fetchone()
             if row is None:
                 return False
@@ -163,7 +165,6 @@ class Database:
                 "WHERE id = ?",
                 (photo, timings_json, item_id),
             )
-            self._conn.commit()
             return True
 
     def get_item(self, item_id: int) -> dict | None:

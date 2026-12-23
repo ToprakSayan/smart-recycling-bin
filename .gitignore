@@ -19,6 +19,8 @@ ai/checkpoints/
 # App runtime
 app/captures/
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
 
 # Web

@@ -1,9 +1,11 @@
 import io
+import sqlite3
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image
 
@@ -24,6 +26,15 @@ class FixedCamera:
 class FixedClassifier:
     def predict(self, image):
         return {"class": "paper", "confidence": 0.9, "scores": {"paper": 0.9}}
+
+
+def wait_until(condition, timeout=3.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if condition():
+            return True
+        time.sleep(0.01)
+    return False
 
 
 class ServerTests(unittest.TestCase):
@@ -312,6 +323,39 @@ class ServerTests(unittest.TestCase):
             t.join()
         self.assertEqual(sorted(codes), [200, 409])
         self.assertEqual(esp.sorted_bins, [2])
+
+    def test_worker_keeps_sorting_when_the_database_fails(self):
+        locked = mock.patch.object(self.db, "add_item", side_effect=sqlite3.OperationalError("database is locked"))
+        stop = threading.Event()
+        worker = threading.Thread(target=run_cycle_worker, args=(self.app, stop))
+        self.addCleanup(worker.join, 2)
+        self.addCleanup(stop.set)
+
+        with locked as add_item, self.assertLogs("app.server", "ERROR"):
+            worker.start()
+            self.fake.drop_item(8)
+            self.assertTrue(wait_until(lambda: add_item.called))
+            self.fake.drop_item(9)
+            self.assertTrue(wait_until(lambda: add_item.call_count == 2))
+        self.assertTrue(worker.is_alive())
+
+        self.fake.drop_item(10)     # the database works again
+        self.assertTrue(wait_until(lambda: self.db.stats()["total"] == 1))
+        self.assertEqual(self.fake.sorted_bins, [1, 1, 1])
+
+    def test_answer_succeeds_when_the_database_fails(self):
+        self.cycle.pending = {
+            "id": 1,
+            "options": ["paper", "plastic"],
+            "reading": Reading(weight_g=12, metal=False),
+            "prediction": {"class": "paper", "confidence": 0.48},
+        }
+        self.fake.holding = True
+        locked = mock.patch.object(self.db, "add_item", side_effect=sqlite3.OperationalError("database is locked"))
+        with locked, self.assertLogs("app.server", "ERROR"):
+            response = self.client.post("/api/answer", json={"id": 1, "class": "plastic"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.fake.sorted_bins, [2])
 
     def test_invalid_demo_upload_is_rejected(self):
         response = self.client.post(

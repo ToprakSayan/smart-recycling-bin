@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -87,6 +88,31 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual((first_id, second_id), (1, 2))
         self.assertEqual(db2.stats()["total"], 2)
         self.assertEqual([r["id"] for r in db2.latest(10)], [2, 1])
+
+    def test_writes_work_again_after_another_program_locked_the_database(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        db_path = Path(tmp.name) / "recycling.db"
+        db = Database(db_path)
+        self.addCleanup(db.close)
+        db._conn.execute("PRAGMA busy_timeout = 50")    # do not wait 5 s for the lock in a test
+        first = db.add_item("a.jpg", "paper", 0.48, 12, False, action="ask")
+
+        other = sqlite3.connect(db_path, isolation_level=None)
+        self.addCleanup(other.close)
+        other.execute("BEGIN IMMEDIATE")
+        other.execute("UPDATE items SET weight_g = 13")
+        with self.assertRaises(sqlite3.OperationalError):
+            db.add_item("b.jpg", "glass", 0.9, 200, False, action="sort", final_class="glass", bin_no=3)
+        with self.assertRaises(sqlite3.OperationalError):
+            db.update_final(first, "plastic", 2, "user")
+        self.assertEqual(db.stats()["total"], 1)        # the screen reads while the lock is held
+        other.execute("COMMIT")
+
+        self.assertTrue(db.update_final(first, "plastic", 2, "user"))
+        db.add_item("c.jpg", "metal", 0.9, 15, True, action="sort", final_class="metal", bin_no=4)
+        self.assertEqual(db.stats()["total"], 2)
+        self.assertEqual(db.stats()["by_class"], {"paper": 0, "plastic": 1, "glass": 0, "metal": 1})
 
 
 if __name__ == "__main__":
