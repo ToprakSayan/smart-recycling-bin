@@ -112,7 +112,8 @@
 #define CHUTE_SHORTEST_PATH true   // turn whichever way is shorter (false: never pass 0, but 270 degree moves take 4.6 s)
 
 #define FLOOR_CLOSED_DEG 0         // servo angle that holds the item in the chamber
-#define FLOOR_OPEN_DEG 70          // servo angle that tips the item into the chute
+#define FLOOR_OPEN_DEG 45          // servo angle that tips the item into the chute. Not more than
+                                   // 45: the metal sensor under the tray would hit the load cell
 #ifndef DROP_MS
 #define DROP_MS 600                // how long the floor stays open
 #endif
