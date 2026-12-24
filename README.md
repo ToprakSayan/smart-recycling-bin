@@ -10,7 +10,7 @@ Budget: max ~1000 TL. See [docs/bom.md](docs/bom.md).
 
 1. The IR sensor sees an item in the chamber. The ESP32 sends `ITEM` to the laptop.
 2. The ESP waits for the scale to settle and sends the weight and the metal reading, for example `W:25,M:0`.
-3. The laptop takes a photo with the USB camera on the chamber ceiling.
+3. The laptop takes a photo with the USB camera above the tray.
 4. The model predicts the class with a confidence, for example plastic 0.82.
 5. The decision logic combines the prediction with the weight and the metal reading (sensor fusion).
 6. The laptop sends `SORT:2`. The ESP turns the chute, tips the chamber floor and replies `DONE:2`.

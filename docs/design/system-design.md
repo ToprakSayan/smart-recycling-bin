@@ -12,7 +12,7 @@ Source of the picture: [architecture.html](architecture.html). Open it in a brow
 
 | Subsystem | Main parts | Owner |
 |---|---|---|
-| Mechanical | Body, 4 color-coded bins, intake, closed sensing chamber, tipping tray and rotating chute for sorting | Maan, Yazan |
+| Mechanical | Body, 4 color-coded bins, intake, tipping tray under the webcam, rotating chute for sorting | Maan, Yazan |
 | Embedded | ESP32, IR sensor, load cell + HX711, metal sensor (through PC817), servo, stepper | Praneeth |
 | Vision and AI | USB webcam, waste classification model on the laptop | Batuhan |
 | Application | Python app: ESP bridge, decision rules, sorting cycle, database, web server | Toprak, Elkattan |

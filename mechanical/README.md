@@ -21,16 +21,17 @@ Limits:
 
 | | Size |
 |---|---|
-| Outside | 270 x 270 x 680 |
+| Outside | 270 x 270 x 335, with the tray on top 430 |
 | Inside | 260 x 260 |
-| Middle plate | 10 thick, its top 393 above the floor, hole Ø178 for the funnel |
-| 4 bins | folded cardboard, outside at most 115 x 115 x 150 |
+| Middle plate | 10 thick, its top 323 above the floor, hole Ø178 for the funnel |
+| 4 bins | folded cardboard, outside at most 115 x 115 x 80 |
 
 - Cutting plan: [drawings/4_cardboard_cutting_plan.png](drawings/4_cardboard_cutting_plan.png). Building steps: [drawings/5_build_the_box.png](drawings/5_build_the_box.png).
 - The ledge on the front wall stays open in the middle, the screws of part 06 need the space.
 - The middle plate only lies on its ledges. Do not glue it, so the mechanism can be lifted out.
-- White inside around the tray, with soft light from the LED module, so the photos look like the training photos. The LED must not shine into the camera.
-- The webcam stands on its own stand and looks straight down at the tray. Fix it firmly: if it moves, the photos change and the accuracy drops.
+- The tray stands open on top of the box. Light it evenly with the LED module, so the photos look like the training photos. The LED must not shine into the camera.
+- The IR sensor holder (11) is on the tab of the left wall, just above the tray.
+- The webcam stands on its own stand next to the box and looks straight down at the tray. Fix it firmly: if it moves, the photos change and the accuracy drops.
 
 ## Printed parts
 
@@ -42,7 +43,7 @@ STL files are in [stl/](stl/), already lying the right way for printing. STEP fi
 | 02 | Funnel | 123 |
 | 03 | Chute | 155 |
 | 04 | Motor hub, joins the motor shaft and the chute | 10 |
-| 05 | Motor stand | 116 |
+| 05 | Motor stand | 107 |
 | 06 | Load cell base | 14 |
 | 07 | Load cell spacer | 1 |
 | 08 | Tray frame | 58 |
@@ -50,7 +51,7 @@ STL files are in [stl/](stl/), already lying the right way for printing. STEP fi
 | 10 | Servo coupler, joins the servo horn and the tray | 6 |
 | 11 | IR sensor holder | 5 |
 
-Print settings: PLA, layer 0.2, 3 walls, infill 20 % (08: 40 %, 04 and 10: 100 %). Support only for 01, under its two side blocks. The bed must be at least 220 x 220 and the height at least 210. On a 300 x 300 bed three plates are enough: 01 03 06 07 09 10 11, then 02 08, then 04 05.
+Print settings: PLA, layer 0.2, 3 walls, infill 20 % (08: 40 %, 04 and 10: 100 %). Support only for 01, under its two side blocks. The bed must be at least 220 x 220 and the height at least 155. On a 300 x 300 bed three plates are enough: 01 03 06 07 09 10 11, then 02 08, then 04 05.
 
 ## Bought parts the drawing was made for
 
