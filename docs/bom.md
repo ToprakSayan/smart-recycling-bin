@@ -16,21 +16,28 @@ Prices include VAT. Shop prices were checked on 24 December 2026.
 | Shipping | | 180.00 |
 | **Total** | | **889.92** |
 
+## Ordered (robiz.net, 24 December 2026, on the way)
+
+| Part | Qty | Paid (TL) |
+|---|---|---|
+| [28BYJ-48 stepper + ULN2003 driver](https://robiz.net/28byj485v) (turns the chute) | 1 | 122.40 |
+| [Breadboard, 400 holes](https://robiz.net/midbreadboard) | 1 | 48.96 |
+| [Jumper wires, female to male, 20 cm](https://robiz.net/20cmdupontfm40) | 40 | 55.08 |
+| [Jumper wires, male to male, 10 cm](https://robiz.net/10cmdupontmm40p) | 40 | 55.08 |
+| Shipping | | 180.00 |
+| **Total** | | **461.52** |
+
 ## Still to buy
 
 | Part | Qty | Where | Estimated (TL) | Actual (TL) |
 |---|---|---|---|---|
-| 28BYJ-48 stepper + ULN2003 driver (turns the chute) | 1 | electronics shop or [robiz.net](https://robiz.net/28byj485v) | 122 | |
-| Breadboard | 1 | electronics shop or [robiz.net](https://robiz.net/midbreadboard) | 49 | |
-| Jumper wires, female to male | 40 | electronics shop or [robiz.net](https://robiz.net/20cmdupontfm40) | 55 | |
-| Jumper wires, male to male | 10 or more | electronics shop or [robiz.net](https://robiz.net/10cmdupontmm40p) | 55 | |
 | PC817 optocoupler | 1 | electronics shop or lab | 3 | |
 | 470 µF capacitor, 10 V or more | 1 | electronics shop or lab | 3 | |
 | Screws and nuts, list in [../mechanical/README.md](../mechanical/README.md) | | hardware shop | 56 | |
 | 5 mm foam board, white, 70 x 100 cm (or thick cardboard from old boxes plus white poster board) | 2 | stationery shop | 50 | |
-| **Total, without shipping** | | | **~393** | |
+| **Total** | | | **~112** | |
 
-With these the project costs about 1283 TL, more than the 1000 TL target. Whatever the lab or a team member can lend lowers it.
+The two orders cost 1351.44 TL. With the rest the project costs about 1463 TL, plus the filament, more than the 1000 TL target. Whatever the lab or a team member can lend lowers it.
 
 ## Borrowed or already available
 
