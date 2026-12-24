@@ -44,8 +44,9 @@ With these the project costs about 1283 TL, more than the 1000 TL target. Whatev
 | USB webcam (A4Tech, gooseneck stand) | 1 | Batuhan |
 | Phone or tablet (screen) | 1 | team member |
 | Old USB cables to cut (one for the motors, one for the LED) | 2 | team members |
-| Hot glue gun | 1 | team member |
-| Soldering iron and solder (HX711 pins, LED wires) | 1 | to be found, lab or team member |
+| Hot glue gun | 1 | Praneeth |
+| Glue sticks for the gun | a few | Praneeth is looking for them, else a stationery shop |
+| Soldering iron and solder (HX711 pins, LED wires) | 1 | team member |
 | 3D printing and filament, about 600 g | | printed by a friend of the team |
 
 ## Not needed
