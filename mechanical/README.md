@@ -27,6 +27,7 @@ Limits:
 | 4 bins | folded cardboard, outside at most 115 x 115 x 150 |
 
 - Cutting plan: [drawings/4_cardboard_cutting_plan.png](drawings/4_cardboard_cutting_plan.png). Building steps: [drawings/5_build_the_box.png](drawings/5_build_the_box.png).
+- The ledge on the front wall stays open in the middle, the screws of part 06 need the space.
 - The middle plate only lies on its ledges. Do not glue it, so the mechanism can be lifted out.
 - White inside around the tray, with soft light from the LED module, so the photos look like the training photos. The LED must not shine into the camera.
 - The webcam stands on its own stand and looks straight down at the tray. Fix it firmly: if it moves, the photos change and the accuracy drops.
@@ -59,7 +60,7 @@ Measure the real ones before building. If a size is different, change the drawin
 |---|---|
 | 5 kg load cell | 80 x 12.8 x 12.8, holes 4 to 21 from each end, M4 or M5 |
 | MG996R servo | body hole 41.7 x 20.6, screw holes 10 apart across and 48.4 to 52.8 along, shaft 10 from the end of the body |
-| Round servo horn | screw holes 6 to 11 from the centre |
+| Round servo horn | screw holes 6.5 to 8.5 from the centre |
 | 28BYJ-48 motor | body 28 x 19, screw holes 35 apart, shaft 5 with flats 3 apart |
 | LJ12A3-4 metal sensor | M12, at most 61 long without the cable |
 
@@ -67,21 +68,20 @@ Measure the real ones before building. If a size is different, change the drawin
 
 | Screw | Where |
 |---|---|
-| M3 x 12, 16 pieces | 4 for 04 to 03, 2 for the motor, 2 for 09 to 08, 4 for the servo, 4 for 05 to the floor |
-| M3 x 10, 4 pieces | 1 in 04 on the motor shaft, 3 for 11 |
-| M3 x 20, 4 pieces | 06 to the middle plate |
-| M3 nuts, 18, and washers, 8 | for the screws above |
+| M3 x 12, 16 pieces | 4 for 04 to 03, 2 for the motor, 2 for 09 to 08, 4 for the servo, 1 in 04 on the motor shaft, 3 for 11 |
+| M3 x 20, 8 pieces | 4 for 06 to the middle plate, 4 for 05 to the floor |
+| M3 nuts, 18, and large washers, 10 | for the screws above, washers wherever a nut or head sits on cardboard |
 | M5 x 30 with nut, 1 piece | the pin on the left side of the tray |
-| M2 x 8 with nuts, 4 pieces | 10 to the servo horn |
-| M4 or M5, check the thread | load cell: 2 of about 12 from below, 2 of about 16 from above |
+| M2 x 8 with nuts, 4 pieces | 10 to the servo horn, not longer than 8 |
+| M4 x 16 or M5 x 16, 4 pieces, check the thread | load cell: 2 from below, 2 from above. Low heads (at most 4), not longer than 16 |
 
 ## Assembly
 
-1. Motor into 05 with 2 screws. Its cable goes down the column and out at the left wall.
-2. 04 onto the flat motor shaft, tighten the small screw. 03 on top with 4 screws. It must turn freely by hand.
+1. Motor into 05 with 2 screws. Its cable goes down the column and out at the left wall. 05 to the floor with screws from below and nuts on top. Glue cardboard feet under the corners, so the box does not stand on the screw heads.
+2. Screw 04 under 03 first, its side screw pointing to the closed back of the chute, away from the outlet. Then push both onto the flat motor shaft and tighten the side screw through the gap in the ring of 05. The chute must turn freely by hand.
 3. Funnel 02 into the hole of the middle plate, glued to the plate. It must not touch 03.
 4. 06 on the middle plate, the load cell on it, then 07 and 08. The arrow end of the load cell is the free end, under 08. It must be able to move a little, so do not glue it.
-5. Load the newest firmware first, so the servo stands at 0°. Then put 10 on the servo horn with the tray level, the servo into 08 from outside, the tray 01 into 10, and 09 with the M5 pin on the other side.
+5. Load the newest firmware first, so the servo stands at 0°. Servo into 08 from outside. 10 on the round servo horn, then the horn onto the servo from inside with 10 straight, its screw goes through the hole in 10. Then the tray 01 into 10, and 09 with the M5 pin on the other side.
 6. Metal sensor into the tray hole. Leave the cables on the tray loose, or they disturb the scale.
 
 Wiring and the first test on the bench: [../firmware/README.md](../firmware/README.md).

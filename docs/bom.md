@@ -27,7 +27,7 @@ Prices include VAT. Shop prices were checked on 24 December 2026.
 | PC817 optocoupler | 1 | electronics shop or lab | 3 | |
 | 470 µF capacitor, 10 V or more | 1 | electronics shop or lab | 3 | |
 | Screws and nuts, list in [../mechanical/README.md](../mechanical/README.md) | | hardware shop | 56 | |
-| Thick cardboard for the box, white poster board for the inside | | stationery shop | 50 | |
+| 5 mm foam board, white, 70 x 100 cm (or thick cardboard from old boxes plus white poster board) | 2 | stationery shop | 50 | |
 | **Total, without shipping** | | | **~393** | |
 
 With these the project costs about 1283 TL, more than the 1000 TL target. Whatever the lab or a team member can lend lowers it.
