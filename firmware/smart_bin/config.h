@@ -19,7 +19,7 @@
 #define PIN_METAL       23   // PC817 output (collector), the metal sensor drives the PC817 LED
 #define PIN_HX711_DT    19
 #define PIN_HX711_SCK   18
-#define PIN_SERVO       13   // SG90 signal, tips the chamber floor
+#define PIN_SERVO       13   // MG996R signal, tips the chamber floor
 #define PIN_STEPPER_IN1 25   // ULN2003 IN1 to IN4, turns the chute
 #define PIN_STEPPER_IN2 26
 #define PIN_STEPPER_IN3 32
@@ -43,7 +43,7 @@
 #define IR_CLEAR_MS 500      // the IR must see nothing this long to count the chamber as empty
 #endif
 
-// ---------- Scale (HX711 + 1 kg load cell) ----------
+// ---------- Scale (HX711 + 5 kg load cell) ----------
 // Calibrate once: put a known weight in the chamber and send CAL:<grams> (for example CAL:100).
 // The ESP answers CAL:<factor> and keeps it in its flash memory, through resets and power off.
 // SCALE_FACTOR is only used until the first CAL. Writing the CAL number here too is a good backup.
@@ -86,8 +86,8 @@
 #define DECISION_TIMEOUT_MS 10000  // protocol: no SORT or HOLD within 10 s -> keep the item, ERR:TIMEOUT
 #endif
 
-// ---------- Mechanism: rotating chute (28BYJ-48) + tipping floor (SG90) ----------
-// This follows the design in mechanical/README.md. If the conveyor works differently,
+// ---------- Mechanism: rotating chute (28BYJ-48) + tipping floor (MG996R) ----------
+// This follows the design in mechanical/README.md. If the mechanism changes,
 // only esp32_hardware.cpp (the "Mechanism" part) and these values need to change.
 //
 // There is no home sensor. The ESP keeps the chute position in its flash memory, so it survives

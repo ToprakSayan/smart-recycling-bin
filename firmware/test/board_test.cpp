@@ -5,7 +5,7 @@
 // Around the board, a small model of the bin:
 //   - the 28BYJ-48 follows the coil pattern on IN1 to IN4, half-step by half-step; a jump of
 //     more than one half-step is a skipped step
-//   - the floor follows the servo at SG90 speed (60 degrees in 0.1 s); when it is open more than
+//   - the floor follows the servo at MG996R speed under load (60 degrees in 0.2 s); when it is open more than
 //     45 degrees the item falls into the bin under the chute (or between two bins)
 //   - the load cell gives 10 samples per second; a new item bounces for 0.3 s, the floor shakes
 //     for 0.3 s after closing; its real factor is 462 counts per gram (config.h guesses 420)
@@ -158,7 +158,7 @@ void sampleMotor() {
 }
 
 void physics(uint64_t dt) {
-  double deg = 600.0 * (double)dt / 1e6;   // SG90: 60 degrees in 0.1 s
+  double deg = 300.0 * (double)dt / 1e6;   // MG996R under load: 60 degrees in 0.2 s
   if (servoCmd >= 0) {
     if (floorAngle < servoCmd) floorAngle = std::min<double>(servoCmd, floorAngle + deg);
     if (floorAngle > servoCmd) floorAngle = std::max<double>(servoCmd, floorAngle - deg);

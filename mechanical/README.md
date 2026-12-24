@@ -2,94 +2,86 @@
 
 Owners: Maan I. M. Irfaiyah (body, CAD) · Yazan Shaheen (mechanism, build)
 
-> **Update (Week 4):** Maan chose a **conveyor** to move items to the bins. The layout below still shows the earlier rotating chute and will be updated with CAD v2. The camera, the closed chamber, the screen and the sizes stay the same, and the software only needs to know which bin, so nothing changes on that side.
+The box is cardboard, the mechanism inside is 3D printed. All sizes are in mm. The parts were checked on the computer (closed solids, no collisions while the chute and the tray move), but nothing was test printed yet.
 
-## Layout (side view)
+![Assembly](drawings/1_assembly.png)
 
-```text
-   [ USB CAMERA ]  on the chamber ceiling, looking down
-        |  ~20-30 cm, adjustable
-   +-----------------------------+
-   |  CLOSED SENSING CHAMBER     |  front: waste flap and
-   |  floor on the load cell,    |  inclined screen holder
-   |  tipped by a servo          |  inside: LED strip, IR, metal
-   +-----------------------------+
-        \  rotating chute  /       stepper at the center
-   +--------------+--------------+
-   |    bin 1     |    bin 2     |  bins 3 and 4 behind
-   |              |              |
-   +--------------+--------------+
-        electronics box at the back
-```
+## How it works
 
-## Camera
+1. The item lies on the **tray** (01). The tray hangs on its frame (08, 09) on the load cell, so the scale weighs it. The metal sensor sits in the tray, its face level with the tray floor.
+2. The laptop decides which bin.
+3. The 28BYJ-48 motor turns the **chute** (03) to that bin.
+4. The MG996R servo tips the tray 45° to the back. The item falls through the **funnel** (02) and the chute into the bin.
 
-- A USB webcam at the center of the chamber ceiling, looking straight down at the floor.
-- Height adjustable between about 20 and 30 cm above the floor. It depends on the webcam's field of view: about 20 cm for 75-80°, about 30 cm for 55°. Set it with the real camera until the whole floor is in the picture.
-- Webcam: Batuhan's A4Tech webcam with a gooseneck stand. Exact model: [check the label underneath].
-- Either keep the stand, fix its base on top of the chamber and let the head look down through a hole in the ceiling, or take the head off the stand and clip it into a 3D printed holder. Measure the head first.
-- Fix it firmly. If the camera moves, the photos change and the accuracy drops, so don't rely on the gooseneck alone.
-- The cable goes out the back to the laptop next to the bin.
+Limits:
+- The tray must not tip more than 45°, or the metal sensor hits the load cell.
+- Cans and small bottles up to about 65 x 160 pass. A 0.5 L bottle gets stuck, crush it first.
 
-## Closed sensing chamber
+## Box
 
-The model works best when every item is shown on the same clean background with the same light, like the training photos. So the chamber is a closed, light-tight box with its own light.
-
-- Walls, ceiling and floor matte white inside. No outside light gets in.
-- LED strip around the ceiling edges, covered with a diffuser (white paper or baking paper) so the light is soft and even. It must not shine into the camera lens.
-- Front opening of about 22 x 10 cm with a flap that closes by itself after the item goes in, so outside light stays out.
-- Floor at least 24 x 14 cm (a 0.5 L bottle is about 21 cm long). It sits on the load cell and is tipped by the servo to drop the item. The servo sits on the load cell too, so its weight is zeroed at start.
-- Floor surface easy to wipe or replace (white foam board or laminated paper), it has to stay clean.
-- Metal sensor: its face flush with the floor in the middle, covered with a thin white sticker. It only senses within a few mm (even less for aluminium cans), so keep the floor thin there and slightly sloped toward it.
-- IR sensor on a side wall.
-
-## Screen
-
-- A phone or tablet on an inclined holder at the front, above the waste flap, facing the user.
-- Design it for a typical phone, about 165 x 77 x 9 mm, with access for the charging cable. Keep the sizes as Fusion parameters (Modify → Change Parameters) so they are easy to change.
-
-## Parts
-
-| Part | Material |
+| | Size |
 |---|---|
-| Body and 2x2 compartments | cardboard or foam board |
-| Chamber walls and ceiling | white foam board |
-| Waste flap | foam board, hinged at the top |
-| Tipping floor | 3D print, white surface on top |
-| Rotating chute (stepper at the center of the cross divider) | 3D print |
-| Camera holder (adjustable height) | 3D print |
-| Screen holder | 3D print |
-| Sensor and motor holders | 3D print |
-| Electronics box | cardboard or 3D print |
-| Door or removable boxes to empty the bins | cardboard |
+| Outside | 270 x 270 x 680 |
+| Inside | 260 x 260 |
+| Middle plate | 10 thick, its top 393 above the floor, hole Ø178 for the funnel |
+| 4 bins | folded cardboard, outside at most 115 x 115 x 150 |
 
-## Part sizes
+- Cutting plan: [drawings/4_cardboard_cutting_plan.png](drawings/4_cardboard_cutting_plan.png). Building steps: [drawings/5_build_the_box.png](drawings/5_build_the_box.png).
+- The middle plate only lies on its ledges. Do not glue it, so the mechanism can be lifted out.
+- White inside around the tray, with soft light from the LED module, so the photos look like the training photos. The LED must not shine into the camera.
+- The webcam stands on its own stand and looks straight down at the tray. Fix it firmly: if it moves, the photos change and the accuracy drops.
 
-Approximate, measure the real parts when they arrive.
+## Printed parts
+
+STL files are in [stl/](stl/), already lying the right way for printing. STEP files for changes are in [cad/](cad/), the whole machine is `00_whole_assembly.step`.
+
+| No | Part | Weight (g, PLA) |
+|---|---|---|
+| 01 | Tray | 99 |
+| 02 | Funnel | 123 |
+| 03 | Chute | 155 |
+| 04 | Motor hub, joins the motor shaft and the chute | 10 |
+| 05 | Motor stand | 116 |
+| 06 | Load cell base | 14 |
+| 07 | Load cell spacer | 1 |
+| 08 | Tray frame | 58 |
+| 09 | Tray side support | 23 |
+| 10 | Servo coupler, joins the servo horn and the tray | 6 |
+| 11 | IR sensor holder | 5 |
+
+Print settings: PLA, layer 0.2, 3 walls, infill 20 % (08: 40 %, 04 and 10: 100 %). Support only for 01, under its two side blocks. The bed must be at least 220 x 220 and the height at least 210. On a 300 x 300 bed three plates are enough: 01 03 06 07 09 10 11, then 02 08, then 04 05.
+
+## Bought parts the drawing was made for
+
+Measure the real ones before building. If a size is different, change the drawing, do not drill or cut.
 
 | Part | Size |
 |---|---|
-| 1 kg load cell (bar) | 80 x 12.7 x 12.7 mm |
-| SG90 servo | body about 23 x 12 x 29 mm, 32 mm across the mounting tabs |
-| 28BYJ-48 stepper | 28 mm diameter, mounting holes 35 mm apart, 5 mm shaft |
-| ULN2003 driver board | about 35 x 32 mm |
-| ESP32 dev board | about 55 x 28 mm |
-| HX711 board | about 30 x 20 mm |
-| LJ12A3-4 metal sensor | M12 thread, about 60 mm long |
-| IR sensor module | about 32 x 14 mm |
-| Breadboard (830 holes) | 165 x 55 mm |
-| A4Tech webcam head | measure it |
+| 5 kg load cell | 80 x 12.8 x 12.8, holes 4 to 21 from each end, M4 or M5 |
+| MG996R servo | body hole 41.7 x 20.6, screw holes 10 apart across and 48.4 to 52.8 along, shaft 10 from the end of the body |
+| Round servo horn | screw holes 6 to 11 from the centre |
+| 28BYJ-48 motor | body 28 x 19, screw holes 35 apart, shaft 5 with flats 3 apart |
+| LJ12A3-4 metal sensor | M12, at most 61 long without the cable |
 
-## Rough sizes
+## Screws
 
-- Compartments: about 15x15 cm, so the body is about 32x32 cm
-- Compartment height: 25 to 30 cm
-- Total height with the chute and the chamber: about 70 cm
+| Screw | Where |
+|---|---|
+| M3 x 12, 16 pieces | 4 for 04 to 03, 2 for the motor, 2 for 09 to 08, 4 for the servo, 4 for 05 to the floor |
+| M3 x 10, 4 pieces | 1 in 04 on the motor shaft, 3 for 11 |
+| M3 x 20, 4 pieces | 06 to the middle plate |
+| M3 nuts, 18, and washers, 8 | for the screws above |
+| M5 x 30 with nut, 1 piece | the pin on the left side of the tray |
+| M2 x 8 with nuts, 4 pieces | 10 to the servo horn |
+| M4 or M5, check the thread | load cell: 2 of about 12 from below, 2 of about 16 from above |
 
-Most 3D printer beds are about 22x22 cm, so only small parts go to the printer. Check the lab printer's size.
+## Assembly
 
-## Files
+1. Motor into 05 with 2 screws. Its cable goes down the column and out at the left wall.
+2. 04 onto the flat motor shaft, tighten the small screw. 03 on top with 4 screws. It must turn freely by hand.
+3. Funnel 02 into the hole of the middle plate, glued to the plate. It must not touch 03.
+4. 06 on the middle plate, the load cell on it, then 07 and 08. The arrow end of the load cell is the free end, under 08. It must be able to move a little, so do not glue it.
+5. Load the newest firmware first, so the servo stands at 0°. Then put 10 on the servo horn with the tray level, the servo into 08 from outside, the tray 01 into 10, and 09 with the M5 pin on the other side.
+6. Metal sensor into the tray hole. Leave the cables on the tray loose, or they disturb the scale.
 
-- `cad/`: Fusion 360 files (.f3d)
-- `stl/`: parts for the 3D printer
-- `drawings/`: PDF drawings for the reports and the poster
+Wiring and the first test on the bench: [../firmware/README.md](../firmware/README.md).

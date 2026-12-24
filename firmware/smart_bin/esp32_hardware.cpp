@@ -101,7 +101,7 @@ float Esp32Hardware::calibrate(float knownGrams) {
 // Rotating chute + tipping floor (mechanical/README.md):
 //   1. turn the chute to the bin (and hold it CHUTE_SETTLE_MS)
 //   2. open the floor, the item falls   3. close the floor
-// If the conveyor design is different, change startSort() and update() below.
+// If the mechanism changes, change startSort() and update() below.
 // Nothing else in the firmware or in the laptop app has to change.
 
 void Esp32Hardware::startSort(int bin) {

@@ -33,8 +33,8 @@ Board: ESP32 dev board from the professor.
 | Part | Power | ESP32 pin |
 |---|---|---|
 | IR sensor (FC-51) OUT | ESP 3.3 V | GPIO 27 |
-| HX711 DT / SCK (+ 1 kg load cell) | ESP 3.3 V | GPIO 19 / GPIO 18 |
-| SG90 servo signal (tips the chamber floor) | 5 V charger | GPIO 13 |
+| HX711 DT / SCK (+ 5 kg load cell) | ESP 3.3 V | GPIO 19 / GPIO 18 |
+| MG996R servo signal (tips the chamber floor) | 5 V charger | GPIO 13 |
 | ULN2003 IN1 / IN2 / IN3 / IN4 (28BYJ-48, turns the chute) | 5 V charger | GPIO 25 / 26 / 32 / 33 |
 | LJ12A3-4-Z/BX metal sensor | 9 V battery | through a PC817 (below): PC817 collector to GPIO 23, emitter to GND |
 | Status LED (on the board) | | GPIO 2, on while an item is in the chamber |
@@ -120,7 +120,7 @@ With the settings in `config.h` (28BYJ-48 in half-step mode, 900 steps/s), sorti
 
 Before `SORT` there is about 0.6 s for weighing, the photo and the model. So the 2 second target (from `ITEM` to `DONE`) is only reached for items that go to the bin the chute already points at. The 28BYJ-48 is slow. To go faster, raise `CHUTE_MAX_SPEED` as long as the motor doesn't skip steps, shorten `DROP_MS`, or choose a faster mechanism. The laptop waits up to 5 s for `DONE`, so the slow moves still work.
 
-## If the conveyor works differently
+## If the mechanism changes
 
 The protocol doesn't change: the laptop only says which bin. Change `startSort()` and `update()` in `esp32_hardware.cpp` (the "Mechanism" part) and the mechanism values in `config.h`. The controller, the laptop app and the tests stay the same.
 
