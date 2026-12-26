@@ -16,7 +16,7 @@ Prices include VAT. Shop prices were checked on 24 December 2026.
 | Shipping | | 180.00 |
 | **Total** | | **889.92** |
 
-## Ordered (robiz.net, 24 December 2026, on the way)
+## Second order (robiz.net, ordered 24 December 2026, arrived)
 
 | Part | Qty | Paid (TL) |
 |---|---|---|
@@ -44,7 +44,6 @@ The two orders cost 1351.44 TL. With the rest the project costs about 1463 TL, p
 | Part | Qty | Source |
 |---|---|---|
 | ESP32 dev board | 1 | professor |
-| IR sensor (FC-51) | 1 | lab |
 | 5 V 2 A phone charger (powers the motors) | 1 | borrowed, goes back after the project |
 | 9 V battery and clip (metal sensor) | 1 | borrowed, goes back after the project |
 | Resistors, one of 1 kΩ is needed | 1 set | borrowed, goes back after the project |
@@ -54,7 +53,11 @@ The two orders cost 1351.44 TL. With the rest the project costs about 1463 TL, p
 | Hot glue gun | 1 | Praneeth |
 | Glue sticks for the gun | a few | Praneeth is looking for them, else a stationery shop |
 | Soldering iron and solder (HX711 pins, LED wires) | 1 | team member |
-| 3D printing and filament, about 600 g | | printed by a friend of the team |
+| 3D printing and filament, about 600 g | 11 parts | printed by a friend of the team |
+
+## Optional, not available yet
+
+- IR sensor (FC-51): the bin works without it, the scale notices the item. Only the check for a stuck item is missing. It can be added later on GPIO 27.
 
 ## Not needed
 
